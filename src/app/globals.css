@@ -1,26 +1,146 @@
 @import "tailwindcss";
 
+/* Graze AVL Brand Colors */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Primary */
+  --color-amber: #A86912;
+  --color-honey: #C98A2E;
+
+  /* Secondary */
+  --color-rust: #8B4A2E;
+  --color-sage: #5C6B4A;
+  --color-fern: #7A8C72;
+  --color-clay: #8C7B65;
+
+  /* Neutrals */
+  --color-cream: #F5F0E8;
+  --color-charcoal: #282520;
+
+  /* Applied */
+  --background: var(--color-cream);
+  --foreground: var(--color-charcoal);
 }
 
 @theme inline {
+  /* Core colors */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+
+  /* Brand palette */
+  --color-amber: #A86912;
+  --color-honey: #C98A2E;
+  --color-rust: #8B4A2E;
+  --color-sage: #5C6B4A;
+  --color-fern: #7A8C72;
+  --color-clay: #8C7B65;
+  --color-cream: #F5F0E8;
+  --color-charcoal: #282520;
+
+  /* Fonts - Josefin Sans as primary UI font */
+  --font-sans: var(--font-josefin-sans), system-ui, sans-serif;
 }
 
+/* Dark mode - Charcoal background */
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --background: var(--color-charcoal);
+    --foreground: var(--color-cream);
   }
 }
 
+/* Base styles */
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+/* Typography utilities */
+.font-display {
+  font-family: 'Fuzzy Bubbles', cursive;
+}
+
+.font-city {
+  font-family: 'Big Shoulders Display', sans-serif;
+  letter-spacing: 0.12em;
+}
+
+/* Wordmark styles */
+.wordmark-graze {
+  font-family: 'Fuzzy Bubbles', cursive;
+  font-weight: 700;
+  color: var(--color-charcoal);
+}
+
+.wordmark-city {
+  font-family: 'Big Shoulders Display', sans-serif;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: var(--color-amber);
+}
+
+.wordmark-tagline {
+  font-family: 'Fuzzy Bubbles', cursive;
+  font-weight: 400;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-clay);
+}
+
+/* Dark mode wordmark */
+@media (prefers-color-scheme: dark) {
+  .wordmark-graze {
+    color: var(--color-cream);
+  }
+
+  .wordmark-city {
+    color: var(--color-honey);
+  }
+}
+
+/* Focus styles - accessible but on-brand */
+:focus-visible {
+  outline: 2px solid var(--color-amber);
+  outline-offset: 2px;
+}
+
+/* Selection */
+::selection {
+  background-color: var(--color-amber);
+  color: var(--color-cream);
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-cream);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-clay);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-sage);
+}
+
+/* Toast animation */
+@keyframes slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-slide-up {
+  animation: slide-up 0.2s ease-out;
 }

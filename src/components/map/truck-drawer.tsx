@@ -1,0 +1,308 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import Link from 'next/link'
+import type { SessionWithDetails } from '@/hooks/use-truck-sessions'
+import { createClient } from '@/lib/supabase/client'
+import { useToast } from '@/components/toast'
+
+type TruckDrawerProps = {
+  session: SessionWithDetails | null
+  isOpen: boolean
+  onClose: () => void
+  userId?: string
+}
+
+function Spinner({ className = 'w-5 h-5' }: { className?: string }) {
+  return (
+    <svg className={`animate-spin ${className}`} fill="none" viewBox="0 0 24 24">
+      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+    </svg>
+  )
+}
+
+export function TruckDrawer({
+  session,
+  isOpen,
+  onClose,
+  userId,
+}: TruckDrawerProps) {
+  const [isFollowing, setIsFollowing] = useState(false)
+  const [followLoading, setFollowLoading] = useState(false)
+  const [flagLoading, setFlagLoading] = useState(false)
+  const [showFlagConfirm, setShowFlagConfirm] = useState(false)
+  const supabase = createClient()
+  const { showToast } = useToast()
+
+  // Check if user is following this truck
+  useEffect(() => {
+    if (!userId || !session) return
+
+    const checkFollow = async () => {
+      const { data } = await supabase
+        .from('follows')
+        .select('id')
+        .eq('customer_id', userId)
+        .eq('truck_id', session.truck.id)
+        .single()
+
+      setIsFollowing(!!data)
+    }
+
+    checkFollow()
+  }, [userId, session, supabase])
+
+  // Reset flag confirm when drawer closes
+  useEffect(() => {
+    if (!isOpen) {
+      setShowFlagConfirm(false)
+    }
+  }, [isOpen])
+
+  const handleFollow = async () => {
+    if (!userId || !session) return
+
+    setFollowLoading(true)
+    try {
+      if (isFollowing) {
+        await supabase
+          .from('follows')
+          .delete()
+          .eq('customer_id', userId)
+          .eq('truck_id', session.truck.id)
+        setIsFollowing(false)
+      } else {
+        await supabase.from('follows').insert({
+          customer_id: userId,
+          truck_id: session.truck.id,
+        })
+        setIsFollowing(true)
+      }
+    } catch (err) {
+      console.error('Error toggling follow:', err)
+      showToast('Something went wrong. Please try again.', 'error')
+    } finally {
+      setFollowLoading(false)
+    }
+  }
+
+  const handleFlag = async () => {
+    if (!userId || !session) return
+
+    setFlagLoading(true)
+    try {
+      await supabase.from('flags').insert({
+        customer_id: userId,
+        session_id: session.id,
+      })
+      showToast("Thanks for the feedback! We'll look into it.")
+      setShowFlagConfirm(false)
+    } catch (err) {
+      console.error('Error flagging:', err)
+      showToast('Something went wrong. Please try again.', 'error')
+    } finally {
+      setFlagLoading(false)
+    }
+  }
+
+  if (!session) return null
+
+  const { truck, venue, status, ends_at } = session
+  const endTime = new Date(ends_at).toLocaleTimeString([], {
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+
+  return (
+    <>
+      {/* Backdrop */}
+      <div
+        className={`
+          fixed inset-0 bg-charcoal/30 z-40 transition-opacity
+          ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}
+        `}
+        onClick={onClose}
+      />
+
+      {/* Drawer */}
+      <div
+        className={`
+          fixed bottom-0 left-0 right-0 z-50
+          bg-cream rounded-t-2xl shadow-xl
+          transform transition-transform duration-300 ease-out
+          ${isOpen ? 'translate-y-0' : 'translate-y-full'}
+          max-h-[70vh] overflow-y-auto
+        `}
+      >
+        {/* Handle */}
+        <div className="flex justify-center py-3">
+          <div className="w-10 h-1 bg-clay/30 rounded-full" />
+        </div>
+
+        <div className="px-4 pb-6">
+          {/* Header */}
+          <div className="flex items-start gap-4">
+            {/* Photo */}
+            <div className="w-20 h-20 rounded-xl bg-fern/20 flex-shrink-0 overflow-hidden">
+              {truck.photo_url ? (
+                <img
+                  src={truck.photo_url}
+                  alt={truck.name}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center text-3xl">
+                  🚚
+                </div>
+              )}
+            </div>
+
+            {/* Info */}
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2">
+                <h2 className="text-xl font-semibold text-charcoal truncate">
+                  {truck.name}
+                </h2>
+                {status === 'live' && (
+                  <span className="flex items-center gap-1 text-xs font-semibold text-sage">
+                    <span className="w-2 h-2 bg-sage rounded-full animate-pulse" />
+                    Live
+                  </span>
+                )}
+              </div>
+
+              {truck.cuisine_type && (
+                <p className="text-sm text-clay">{truck.cuisine_type}</p>
+              )}
+
+              {venue && (
+                <p className="text-sm text-charcoal mt-1">
+                  at <span className="font-semibold">{venue.name}</span>
+                </p>
+              )}
+
+              <p className="text-sm text-clay mt-1">
+                {status === 'live'
+                  ? `Open until ${endTime}`
+                  : status === 'scheduled'
+                    ? `Scheduled until ${endTime}`
+                    : 'Recently closed'}
+              </p>
+            </div>
+          </div>
+
+          {/* Stats */}
+          <div className="mt-4 flex items-center gap-4">
+            <div className="flex items-center gap-1 text-sm text-clay">
+              <span className="text-amber">★</span>
+              <span>
+                {truck.recommend_count} people recommend this truck
+              </span>
+            </div>
+          </div>
+
+          {/* Actions */}
+          <div className="mt-4 flex gap-3">
+            {/* Follow button - different states for logged in/out */}
+            {userId ? (
+              <button
+                onClick={handleFollow}
+                disabled={followLoading}
+                className={`
+                  flex-1 py-2.5 rounded-lg font-semibold transition-colors
+                  flex items-center justify-center gap-2
+                  ${
+                    isFollowing
+                      ? 'bg-amber/10 text-amber border border-amber'
+                      : 'bg-amber text-cream'
+                  }
+                  disabled:opacity-50
+                `}
+              >
+                {followLoading ? (
+                  <Spinner className="w-5 h-5" />
+                ) : isFollowing ? (
+                  'Following'
+                ) : (
+                  'Follow'
+                )}
+              </button>
+            ) : (
+              <Link
+                href="/auth/login"
+                className="flex-1 py-2.5 rounded-lg font-semibold bg-amber text-cream text-center hover:bg-amber/90"
+              >
+                Sign in to follow
+              </Link>
+            )}
+
+            {/* Recommend button (disabled - not in MVP) */}
+            <button
+              disabled
+              className="flex-1 py-2.5 rounded-lg font-semibold bg-clay/20 text-clay cursor-not-allowed"
+              title="Visit this truck to add your recommendation"
+            >
+              Recommend
+            </button>
+          </div>
+
+          {/* Flag section */}
+          {userId && status === 'live' && (
+            <div className="mt-4">
+              {showFlagConfirm ? (
+                <div className="bg-rust/5 border border-rust/20 rounded-lg p-3">
+                  <p className="text-sm text-charcoal mb-2">
+                    Flag this truck as not here?
+                  </p>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => setShowFlagConfirm(false)}
+                      disabled={flagLoading}
+                      className="flex-1 py-1.5 text-sm border border-clay/30 rounded text-clay hover:bg-clay/5"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      onClick={handleFlag}
+                      disabled={flagLoading}
+                      className="flex-1 py-1.5 text-sm bg-rust text-cream rounded hover:bg-rust/90 flex items-center justify-center gap-1"
+                    >
+                      {flagLoading ? <Spinner className="w-4 h-4" /> : 'Yes, flag it'}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  onClick={() => setShowFlagConfirm(true)}
+                  className="text-xs text-clay/60 hover:text-clay underline"
+                >
+                  Something seem off?
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Description */}
+          {truck.description && (
+            <div className="mt-4 pt-4 border-t border-clay/20">
+              <p className="text-sm text-clay">{truck.description}</p>
+            </div>
+          )}
+
+          {/* Instagram link */}
+          {truck.instagram_url && (
+            <a
+              href={truck.instagram_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-4 inline-flex items-center gap-1 text-sm text-amber hover:text-amber/80"
+            >
+              View on Instagram →
+            </a>
+          )}
+        </div>
+      </div>
+    </>
+  )
+}

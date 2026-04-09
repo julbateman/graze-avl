@@ -1,0 +1,275 @@
+'use client'
+
+import { useState, useCallback, useRef } from 'react'
+import Map, { type MapRef } from 'react-map-gl/mapbox'
+import 'mapbox-gl/dist/mapbox-gl.css'
+
+import { TruckPin } from './truck-pin'
+import { TruckDrawer } from './truck-drawer'
+import { MapControls } from './map-controls'
+import { useTruckSessions, type SessionWithDetails } from '@/hooks/use-truck-sessions'
+import { useUserLocation } from '@/hooks/use-user-location'
+
+// Asheville, NC
+const DEFAULT_CENTER = {
+  latitude: 35.5951,
+  longitude: -82.5515,
+}
+const DEFAULT_ZOOM = 13
+
+type FilterMode = 'live' | 'all'
+
+type LiveMapProps = {
+  userId?: string
+}
+
+export function LiveMap({ userId }: LiveMapProps) {
+  const mapRef = useRef<MapRef>(null)
+  const [filter, setFilter] = useState<FilterMode>('all')
+  const [isListView, setIsListView] = useState(false)
+  const [selectedSession, setSelectedSession] = useState<SessionWithDetails | null>(null)
+  const [drawerOpen, setDrawerOpen] = useState(false)
+
+  const { sessions, loading, error } = useTruckSessions(filter)
+  const { location, loading: locating, requestLocation } = useUserLocation()
+
+  const handleLocateMe = useCallback(() => {
+    requestLocation()
+    if (location && mapRef.current) {
+      mapRef.current.flyTo({
+        center: [location.longitude, location.latitude],
+        zoom: 14,
+        duration: 1000,
+      })
+    }
+  }, [location, requestLocation])
+
+  const handlePinClick = useCallback((session: SessionWithDetails) => {
+    setSelectedSession(session)
+    setDrawerOpen(true)
+  }, [])
+
+  const handleCloseDrawer = useCallback(() => {
+    setDrawerOpen(false)
+    setTimeout(() => setSelectedSession(null), 300) // Clear after animation
+  }, [])
+
+  // Filter sessions based on current filter mode
+  const filteredSessions = sessions.filter((session) => {
+    if (filter === 'live') {
+      return session.status === 'live'
+    }
+    return true
+  })
+
+  const liveSessions = sessions.filter((s) => s.status === 'live')
+  const scheduledSessions = sessions.filter((s) => s.status === 'scheduled')
+
+  if (isListView) {
+    return (
+      <div className="flex-1 flex flex-col">
+        {/* Controls */}
+        <div className="px-4 py-3 border-b border-clay/20 bg-cream">
+          <MapControls
+            filter={filter}
+            onFilterChange={setFilter}
+            onLocateMe={handleLocateMe}
+            onListView={() => setIsListView(false)}
+            isListView={isListView}
+            locating={locating}
+          />
+        </div>
+
+        {/* List */}
+        <div className="flex-1 overflow-y-auto bg-fern/5 p-4">
+          {loading ? (
+            <div className="text-center py-8 text-clay">Loading trucks...</div>
+          ) : filteredSessions.length === 0 ? (
+            <EmptyState filter={filter} />
+          ) : (
+            <div className="space-y-3">
+              {filteredSessions.map((session) => (
+                <TruckCard
+                  key={session.id}
+                  session={session}
+                  onClick={() => handlePinClick(session)}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+
+        <TruckDrawer
+          session={selectedSession}
+          isOpen={drawerOpen}
+          onClose={handleCloseDrawer}
+          userId={userId}
+        />
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex-1 flex flex-col relative">
+      {/* Map */}
+      <div className="flex-1 relative">
+        <Map
+          ref={mapRef}
+          mapboxAccessToken={process.env.NEXT_PUBLIC_MAPBOX_TOKEN}
+          initialViewState={{
+            ...DEFAULT_CENTER,
+            zoom: DEFAULT_ZOOM,
+          }}
+          style={{ width: '100%', height: '100%' }}
+          mapStyle="mapbox://styles/mapbox/light-v11"
+          onClick={() => handleCloseDrawer()}
+        >
+          {/* Truck pins */}
+          {filteredSessions.map((session) => (
+            <TruckPin
+              key={session.id}
+              session={session}
+              onClick={() => handlePinClick(session)}
+            />
+          ))}
+        </Map>
+
+        {/* Loading overlay */}
+        {loading && (
+          <div className="absolute inset-0 bg-cream/50 flex items-center justify-center">
+            <div className="text-clay">Loading trucks...</div>
+          </div>
+        )}
+
+        {/* Error message */}
+        {error && (
+          <div className="absolute top-4 left-4 right-4 bg-rust/10 text-rust px-4 py-2 rounded-lg text-sm">
+            Unable to load trucks. Please try again.
+          </div>
+        )}
+
+        {/* Empty state overlay */}
+        {!loading && filteredSessions.length === 0 && (
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+            <div className="bg-cream/95 rounded-xl p-6 max-w-xs text-center shadow-lg pointer-events-auto">
+              <EmptyState filter={filter} />
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Bottom controls */}
+      <div className="px-4 py-3 border-t border-clay/20 bg-cream">
+        <MapControls
+          filter={filter}
+          onFilterChange={setFilter}
+          onLocateMe={handleLocateMe}
+          onListView={() => setIsListView(true)}
+          isListView={isListView}
+          locating={locating}
+        />
+      </div>
+
+      {/* Truck drawer */}
+      <TruckDrawer
+        session={selectedSession}
+        isOpen={drawerOpen}
+        onClose={handleCloseDrawer}
+        userId={userId}
+      />
+    </div>
+  )
+}
+
+function EmptyState({ filter }: { filter: FilterMode }) {
+  if (filter === 'live') {
+    return (
+      <>
+        <h3 className="font-semibold text-charcoal">Nothing live right now</h3>
+        <p className="mt-1 text-sm text-clay">
+          Check back soon or browse what's coming today
+        </p>
+      </>
+    )
+  }
+
+  return (
+    <>
+      <h3 className="font-semibold text-charcoal">Looks like a quiet day</h3>
+      <p className="mt-1 text-sm text-clay">
+        Follow your favorite trucks to get notified when they go live
+      </p>
+    </>
+  )
+}
+
+function TruckCard({
+  session,
+  onClick,
+}: {
+  session: SessionWithDetails
+  onClick: () => void
+}) {
+  const { truck, venue, status, ends_at } = session
+  const endTime = new Date(ends_at).toLocaleTimeString([], {
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+
+  return (
+    <button
+      onClick={onClick}
+      className="w-full bg-cream rounded-lg border border-clay/20 p-4 text-left hover:border-clay/40 transition-colors"
+    >
+      <div className="flex items-start gap-3">
+        {/* Photo */}
+        <div className="w-14 h-14 rounded-lg bg-fern/20 flex-shrink-0 overflow-hidden">
+          {truck.photo_url ? (
+            <img
+              src={truck.photo_url}
+              alt={truck.name}
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center text-xl">
+              🚚
+            </div>
+          )}
+        </div>
+
+        {/* Info */}
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2">
+            <h3 className="font-semibold text-charcoal truncate">{truck.name}</h3>
+            {status === 'live' && (
+              <span className="flex items-center gap-1 text-xs font-semibold text-sage">
+                <span className="w-1.5 h-1.5 bg-sage rounded-full animate-pulse" />
+                Live
+              </span>
+            )}
+          </div>
+
+          {truck.cuisine_type && (
+            <p className="text-sm text-clay">{truck.cuisine_type}</p>
+          )}
+
+          <div className="mt-1 flex items-center gap-2 text-sm">
+            {venue && <span className="text-charcoal">{venue.name}</span>}
+            <span className="text-clay">·</span>
+            <span className="text-clay">
+              {status === 'live' ? `until ${endTime}` : `${endTime}`}
+            </span>
+          </div>
+        </div>
+
+        {/* Recommend count */}
+        <div className="text-right">
+          <div className="text-sm font-semibold text-amber">
+            {truck.recommend_count}
+          </div>
+          <div className="text-xs text-clay">recs</div>
+        </div>
+      </div>
+    </button>
+  )
+}
