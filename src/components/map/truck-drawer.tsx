@@ -5,6 +5,7 @@ import Link from 'next/link'
 import type { SessionWithDetails } from '@/hooks/use-truck-sessions'
 import { createClient } from '@/lib/supabase/client'
 import { useToast } from '@/components/toast'
+import { ClaimTruckModal, ClaimSuccessModal } from '@/components/claim-truck-modal'
 
 type TruckDrawerProps = {
   session: SessionWithDetails | null
@@ -32,6 +33,8 @@ export function TruckDrawer({
   const [followLoading, setFollowLoading] = useState(false)
   const [flagLoading, setFlagLoading] = useState(false)
   const [showFlagConfirm, setShowFlagConfirm] = useState(false)
+  const [showClaimModal, setShowClaimModal] = useState(false)
+  const [showClaimSuccess, setShowClaimSuccess] = useState(false)
   const supabase = createClient()
   const { showToast } = useToast()
 
@@ -40,7 +43,8 @@ export function TruckDrawer({
     if (!userId || !session) return
 
     const checkFollow = async () => {
-      const { data } = await supabase
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data } = await (supabase as any)
         .from('follows')
         .select('id')
         .eq('customer_id', userId)
@@ -53,10 +57,12 @@ export function TruckDrawer({
     checkFollow()
   }, [userId, session, supabase])
 
-  // Reset flag confirm when drawer closes
+  // Reset modals when drawer closes
   useEffect(() => {
     if (!isOpen) {
       setShowFlagConfirm(false)
+      setShowClaimModal(false)
+      setShowClaimSuccess(false)
     }
   }, [isOpen])
 
@@ -65,15 +71,17 @@ export function TruckDrawer({
 
     setFollowLoading(true)
     try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const client = supabase as any
       if (isFollowing) {
-        await supabase
+        await client
           .from('follows')
           .delete()
           .eq('customer_id', userId)
           .eq('truck_id', session.truck.id)
         setIsFollowing(false)
       } else {
-        await supabase.from('follows').insert({
+        await client.from('follows').insert({
           customer_id: userId,
           truck_id: session.truck.id,
         })
@@ -92,7 +100,8 @@ export function TruckDrawer({
 
     setFlagLoading(true)
     try {
-      await supabase.from('flags').insert({
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      await (supabase as any).from('flags').insert({
         customer_id: userId,
         session_id: session.id,
       })
@@ -301,8 +310,36 @@ export function TruckDrawer({
               View on Instagram →
             </a>
           )}
+
+          {/* Claim link - only show for unclaimed trucks */}
+          {truck.claimed === false && (
+            <div className="mt-6 pt-4 border-t border-clay/20">
+              <button
+                onClick={() => setShowClaimModal(true)}
+                className="text-sm text-clay hover:text-charcoal"
+              >
+                Is this your truck? Claim it →
+              </button>
+            </div>
+          )}
         </div>
       </div>
+
+      {/* Claim modals */}
+      {showClaimModal && (
+        <ClaimTruckModal
+          truck={truck}
+          onClose={() => setShowClaimModal(false)}
+          onSuccess={() => {
+            setShowClaimModal(false)
+            setShowClaimSuccess(true)
+          }}
+        />
+      )}
+
+      {showClaimSuccess && (
+        <ClaimSuccessModal onClose={() => setShowClaimSuccess(false)} />
+      )}
     </>
   )
 }

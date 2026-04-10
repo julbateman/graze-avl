@@ -32,9 +32,12 @@ export function TruckForm({ truck, onSuccess, onCancel }: TruckFormProps) {
       return
     }
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const client = supabase as any
+
     if (truck) {
       // Update existing truck
-      const { data, error: updateError } = await supabase
+      const { data, error: updateError } = await client
         .from('trucks')
         .update({
           name,
@@ -55,7 +58,7 @@ export function TruckForm({ truck, onSuccess, onCancel }: TruckFormProps) {
       onSuccess(data as Truck)
     } else {
       // Create new truck
-      const { data, error: insertError } = await supabase
+      const { data, error: insertError } = await client
         .from('trucks')
         .insert({
           owner_id: user.id,

@@ -36,8 +36,11 @@ export function VenuePicker({ onSelect }: VenuePickerProps) {
       return
     }
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const client = supabase as any
+
     // Get user's truck
-    const { data: truckData } = await supabase
+    const { data: truckData } = await client
       .from('trucks')
       .select('id')
       .eq('owner_id', user.id)
@@ -45,7 +48,7 @@ export function VenuePicker({ onSelect }: VenuePickerProps) {
 
     // Get venues from user's recent sessions (if they have a truck)
     if (truckData?.id) {
-      const { data: sessions } = await supabase
+      const { data: sessions } = await client
         .from('truck_sessions')
         .select('venue_id')
         .eq('truck_id', truckData.id)
@@ -54,8 +57,8 @@ export function VenuePicker({ onSelect }: VenuePickerProps) {
         .limit(10)
 
       if (sessions && sessions.length > 0) {
-        const venueIds = [...new Set(sessions.map(s => s.venue_id).filter(Boolean))]
-        const { data: venues } = await supabase
+        const venueIds = [...new Set(sessions.map((s: { venue_id: string }) => s.venue_id).filter(Boolean))]
+        const { data: venues } = await client
           .from('venues')
           .select('*')
           .in('id', venueIds.slice(0, 5))
@@ -67,7 +70,7 @@ export function VenuePicker({ onSelect }: VenuePickerProps) {
     }
 
     // Always load popular venues
-    const { data: popular } = await supabase
+    const { data: popular } = await client
       .from('venues')
       .select('*')
       .order('appearance_count', { ascending: false })
@@ -81,7 +84,8 @@ export function VenuePicker({ onSelect }: VenuePickerProps) {
   }
 
   const searchVenues = async (query: string) => {
-    const { data } = await supabase
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data } = await (supabase as any)
       .from('venues')
       .select('*')
       .ilike('name', `%${query}%`)
@@ -261,7 +265,8 @@ function CreateVenueForm({ onSuccess, onCancel, initialName = '' }: CreateVenueF
       return
     }
 
-    const { data, error: insertError } = await supabase
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data, error: insertError } = await (supabase as any)
       .from('venues')
       .insert({
         name,

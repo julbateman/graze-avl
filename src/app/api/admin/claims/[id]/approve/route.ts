@@ -1,0 +1,137 @@
+import { NextResponse } from 'next/server'
+import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { resend, FROM_EMAIL } from '@/lib/resend'
+import { ClaimApprovedEmail, getClaimApprovedSubject } from '@/lib/emails/claim-approved'
+import type { Database } from '@/types/database'
+
+export async function POST(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id: claimId } = await params
+    const serverSupabase = await createClient()
+
+    // Check if user is admin
+    const { data: { user } } = await serverSupabase.auth.getUser()
+    if (!user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    const { data: profile } = await serverSupabase
+      .from('profiles')
+      .select('is_admin')
+      .eq('id', user.id)
+      .single<{ is_admin: boolean }>()
+
+    if (!profile || !profile.is_admin) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    const adminSupabase = createAdminClient()
+
+    // Get the claim
+    type ClaimWithTruck = {
+      id: string
+      truck_id: string
+      claimant_name: string
+      claimant_email: string
+      status: string
+      truck: { id: string; name: string } | null
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: claim, error: claimError } = await (adminSupabase as any)
+      .from('truck_claim_requests')
+      .select('*, truck:trucks(id, name)')
+      .eq('id', claimId)
+      .single() as { data: ClaimWithTruck | null; error: Error | null }
+
+    if (claimError || !claim) {
+      return NextResponse.json({ error: 'Claim not found' }, { status: 404 })
+    }
+
+    if (claim.status !== 'pending') {
+      return NextResponse.json(
+        { error: 'Claim has already been processed' },
+        { status: 400 }
+      )
+    }
+
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://graze-avl.com'
+
+    // Generate magic link for the claimant
+    // The magic link will include metadata to associate them with the truck
+    const { data: linkData, error: linkError } = await adminSupabase.auth.admin.generateLink({
+      type: 'magiclink',
+      email: claim.claimant_email,
+      options: {
+        redirectTo: `${appUrl}/auth/callback?claim_id=${claimId}&truck_id=${claim.truck_id}`,
+        data: {
+          role: 'truck_owner',
+          display_name: claim.claimant_name,
+          claim_id: claimId,
+          truck_id: claim.truck_id,
+        },
+      },
+    })
+
+    if (linkError) {
+      console.error('Error generating magic link:', linkError)
+      return NextResponse.json(
+        { error: 'Failed to generate magic link' },
+        { status: 500 }
+      )
+    }
+
+    // The link data contains the hashed token, we need to construct the full URL
+    const magicLink = linkData.properties.hashed_token
+      ? `${appUrl}/auth/callback?token_hash=${linkData.properties.hashed_token}&type=magiclink&claim_id=${claimId}&truck_id=${claim.truck_id}`
+      : linkData.properties.action_link
+
+    // Update claim status
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { error: updateError } = await (adminSupabase as any)
+      .from('truck_claim_requests')
+      .update({
+        status: 'approved',
+        reviewed_at: new Date().toISOString(),
+        reviewed_by: user.id,
+      })
+      .eq('id', claimId)
+
+    if (updateError) {
+      console.error('Error updating claim:', updateError)
+      return NextResponse.json(
+        { error: 'Failed to update claim status' },
+        { status: 500 }
+      )
+    }
+
+    // Send approval email
+    try {
+      await resend.emails.send({
+        from: FROM_EMAIL,
+        to: claim.claimant_email,
+        subject: getClaimApprovedSubject(),
+        react: ClaimApprovedEmail({
+          claimantName: claim.claimant_name,
+          truckName: claim.truck?.name || 'your truck',
+          magicLink: magicLink || '',
+        }),
+      })
+    } catch (emailError) {
+      console.error('Error sending approval email:', emailError)
+      // Don't fail the request if email fails
+    }
+
+    return NextResponse.json({ success: true })
+  } catch (error) {
+    console.error('Approve claim error:', error)
+    return NextResponse.json(
+      { error: 'Internal server error' },
+      { status: 500 }
+    )
+  }
+}

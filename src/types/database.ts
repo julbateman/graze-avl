@@ -2,6 +2,7 @@ export type UserRole = 'truck_owner' | 'customer' | 'venue'
 export type VenueCategory = 'brewery' | 'park' | 'parking_lot' | 'event_space' | 'other'
 export type SessionStatus = 'scheduled' | 'live' | 'closed' | 'expired'
 export type Sentiment = 'recommend' | 'not_recommend'
+export type ClaimStatus = 'pending' | 'approved' | 'denied'
 
 export type Json =
   | string
@@ -20,6 +21,7 @@ export interface Database {
           role: UserRole
           display_name: string | null
           avatar_url: string | null
+          is_admin: boolean
           created_at: string
         }
         Insert: {
@@ -27,6 +29,7 @@ export interface Database {
           role: UserRole
           display_name?: string | null
           avatar_url?: string | null
+          is_admin?: boolean
           created_at?: string
         }
         Update: {
@@ -34,13 +37,14 @@ export interface Database {
           role?: UserRole
           display_name?: string | null
           avatar_url?: string | null
+          is_admin?: boolean
           created_at?: string
         }
       }
       trucks: {
         Row: {
           id: string
-          owner_id: string
+          owner_id: string | null
           name: string
           description: string | null
           cuisine_type: string | null
@@ -48,11 +52,13 @@ export interface Database {
           instagram_url: string | null
           is_active: boolean
           recommend_count: number
+          claimed: boolean
+          seeded_by: string | null
           created_at: string
         }
         Insert: {
           id?: string
-          owner_id: string
+          owner_id?: string | null
           name: string
           description?: string | null
           cuisine_type?: string | null
@@ -60,11 +66,13 @@ export interface Database {
           instagram_url?: string | null
           is_active?: boolean
           recommend_count?: number
+          claimed?: boolean
+          seeded_by?: string | null
           created_at?: string
         }
         Update: {
           id?: string
-          owner_id?: string
+          owner_id?: string | null
           name?: string
           description?: string | null
           cuisine_type?: string | null
@@ -72,6 +80,8 @@ export interface Database {
           instagram_url?: string | null
           is_active?: boolean
           recommend_count?: number
+          claimed?: boolean
+          seeded_by?: string | null
           created_at?: string
         }
       }
@@ -298,6 +308,47 @@ export interface Database {
           updated_at?: string
         }
       }
+      truck_claim_requests: {
+        Row: {
+          id: string
+          truck_id: string
+          claimant_name: string
+          claimant_email: string
+          claimant_phone: string | null
+          message: string | null
+          status: ClaimStatus
+          admin_note: string | null
+          created_at: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+        }
+        Insert: {
+          id?: string
+          truck_id: string
+          claimant_name: string
+          claimant_email: string
+          claimant_phone?: string | null
+          message?: string | null
+          status?: ClaimStatus
+          admin_note?: string | null
+          created_at?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+        }
+        Update: {
+          id?: string
+          truck_id?: string
+          claimant_name?: string
+          claimant_email?: string
+          claimant_phone?: string | null
+          message?: string | null
+          status?: ClaimStatus
+          admin_note?: string | null
+          created_at?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+        }
+      }
     }
     Views: {
       [_ in never]: never
@@ -310,6 +361,7 @@ export interface Database {
       venue_category: VenueCategory
       session_status: SessionStatus
       sentiment: Sentiment
+      claim_status: ClaimStatus
     }
   }
 }
@@ -332,4 +384,11 @@ export type TruckWithVenue = Truck & {
 export type TruckSessionWithDetails = TruckSession & {
   truck: Truck
   venue: Venue | null
+}
+
+export type TruckClaimRequest = Database['public']['Tables']['truck_claim_requests']['Row']
+
+// Claim request with truck details for admin dashboard
+export type TruckClaimRequestWithTruck = TruckClaimRequest & {
+  truck: Truck
 }

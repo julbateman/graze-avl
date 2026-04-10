@@ -75,8 +75,11 @@ export function GoLiveModal({ truck, onSuccess, onClose }: GoLiveModalProps) {
 
     const now = new Date().toISOString()
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const client = supabase as any
+
     // Create the session
-    const { data: sessionData, error: sessionError } = await supabase
+    const { data: sessionData, error: sessionError } = await client
       .from('truck_sessions')
       .insert({
         truck_id: truck.id,
@@ -97,7 +100,7 @@ export function GoLiveModal({ truck, onSuccess, onClose }: GoLiveModalProps) {
     }
 
     // Update venue appearance count and last_active_at
-    await supabase
+    await client
       .from('venues')
       .update({
         appearance_count: (selectedVenue.appearance_count || 0) + 1,

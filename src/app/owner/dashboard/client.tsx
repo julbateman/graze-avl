@@ -45,7 +45,8 @@ export function OwnerDashboardClient({
   // Auto-close expired session on mount
   useEffect(() => {
     if (isSessionExpired && initialSession) {
-      supabase
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      ;(supabase as any)
         .from('truck_sessions')
         .update({
           status: 'closed',
@@ -78,7 +79,8 @@ export function OwnerDashboardClient({
 
     setEndingSession(true)
     try {
-      const { error } = await supabase
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { error } = await (supabase as any)
         .from('truck_sessions')
         .update({
           status: 'closed',
