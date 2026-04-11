@@ -13,10 +13,9 @@ export function TruckPin({ session, onClick }: TruckPinProps) {
 
   if (!venue?.lat || !venue?.lng) return null
 
-  // Pin styles based on status
-  const isPinLive = status === 'live'
-  const isPinScheduled = status === 'scheduled'
-  const isPinClosed = status === 'closed'
+  const isLive = status === 'live'
+  const isScheduled = status === 'scheduled'
+  const isClosed = status === 'closed'
 
   return (
     <Marker
@@ -29,90 +28,68 @@ export function TruckPin({ session, onClick }: TruckPinProps) {
       }}
     >
       <button
-        className={`
-          relative flex flex-col items-center transition-transform
-          ${isPinLive ? 'scale-110 z-20' : 'z-10'}
-          ${isPinClosed ? 'opacity-50' : ''}
-          hover:scale-115
-        `}
+        style={{ opacity: isClosed ? 0.5 : 1 }}
+        className={`relative flex flex-col items-center transition-transform hover:scale-105 ${
+          isLive ? 'z-20 scale-105' : 'z-10'
+        }`}
         aria-label={`${truck.name} - ${status}`}
       >
-        {/* Pin body */}
+        {/* Pill */}
         <div
-          className={`
-            relative w-12 h-12 rounded-full border-3 shadow-lg
-            flex items-center justify-center overflow-hidden
-            ${
-              isPinLive
-                ? 'border-amber bg-cream'
-                : isPinScheduled
-                  ? 'border-clay/50 bg-cream/80'
-                  : 'border-clay/30 bg-cream/60'
-            }
-          `}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+            padding: isLive ? '5px 10px 5px 8px' : '4px 9px 4px 7px',
+            borderRadius: '20px',
+            fontFamily: 'var(--font-dm-sans, system-ui, sans-serif)',
+            fontSize: isLive ? '12px' : '11px',
+            fontWeight: 600,
+            whiteSpace: 'normal',
+            wordBreak: 'break-word',
+            maxWidth: '128px',
+            textAlign: 'center',
+            lineHeight: '1.2',
+            letterSpacing: '0.01em',
+            // Live = solid amber fill; Scheduled/Closed = cream with clay border
+            background: isLive ? '#F5F0E8' : '#F5F0E8',
+            color: isLive ? '#282520' : isScheduled ? '#282520' : '#8C7B65',
+            border: `1.5px solid ${
+              isLive ? '#5C6B4A' : isScheduled ? '#8C7B65' : '#C4BDB4'
+            }`,
+            boxShadow: isLive
+              ? '0 2px 8px rgba(92,107,74,0.25)'
+              : '0 1px 4px rgba(40,37,32,0.12)',
+          }}
         >
-          {truck.photo_url ? (
-            <img
-              src={truck.photo_url}
-              alt={truck.name}
-              className="w-full h-full object-cover"
-            />
-          ) : (
-            <span className="text-lg">
-              {getCuisineEmoji(truck.cuisine_type)}
-            </span>
-          )}
+          {/* Status dot */}
+          <span
+            style={{
+              width: isLive ? '7px' : '6px',
+              height: isLive ? '7px' : '6px',
+              borderRadius: '50%',
+              flexShrink: 0,
+              background: isLive ? '#5C6B4A' : isScheduled ? '#8C7B65' : '#C4BDB4',
+            }}
+            className={isLive ? 'animate-pulse' : undefined}
+          />
+          {truck.name}
         </div>
 
-        {/* Pin pointer */}
+        {/* Pointer triangle */}
         <div
-          className={`
-            w-0 h-0 -mt-1
-            border-l-[8px] border-l-transparent
-            border-r-[8px] border-r-transparent
-            border-t-[10px]
-            ${
-              isPinLive
-                ? 'border-t-amber'
-                : isPinScheduled
-                  ? 'border-t-clay/50'
-                  : 'border-t-clay/30'
-            }
-          `}
+          style={{
+            width: 0,
+            height: 0,
+            marginTop: '-1px',
+            borderLeft: '5px solid transparent',
+            borderRight: '5px solid transparent',
+            borderTop: `7px solid ${
+              isLive ? '#5C6B4A' : isScheduled ? '#8C7B65' : '#C4BDB4'
+            }`,
+          }}
         />
-
-        {/* Live indicator */}
-        {isPinLive && (
-          <span className="absolute -top-1 -right-1 w-3 h-3 bg-sage rounded-full animate-pulse" />
-        )}
-
-        {/* Closed label */}
-        {isPinClosed && (
-          <span className="absolute -bottom-5 left-1/2 -translate-x-1/2 text-[10px] font-semibold text-clay whitespace-nowrap">
-            closed
-          </span>
-        )}
       </button>
     </Marker>
   )
-}
-
-function getCuisineEmoji(cuisineType: string | null): string {
-  if (!cuisineType) return '🚚'
-
-  const cuisine = cuisineType.toLowerCase()
-  if (cuisine.includes('taco') || cuisine.includes('mexican')) return '🌮'
-  if (cuisine.includes('bbq') || cuisine.includes('barbecue')) return '🍖'
-  if (cuisine.includes('pizza')) return '🍕'
-  if (cuisine.includes('burger')) return '🍔'
-  if (cuisine.includes('asian') || cuisine.includes('chinese')) return '🥡'
-  if (cuisine.includes('thai')) return '🍜'
-  if (cuisine.includes('indian')) return '🍛'
-  if (cuisine.includes('seafood') || cuisine.includes('fish')) return '🐟'
-  if (cuisine.includes('sandwich') || cuisine.includes('deli')) return '🥪'
-  if (cuisine.includes('coffee') || cuisine.includes('cafe')) return '☕'
-  if (cuisine.includes('dessert') || cuisine.includes('ice cream')) return '🍦'
-  if (cuisine.includes('vegan') || cuisine.includes('vegetarian')) return '🥗'
-
-  return '🚚'
 }
