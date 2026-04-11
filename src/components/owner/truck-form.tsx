@@ -81,7 +81,7 @@ export function TruckForm({ truck, onSuccess, onCancel }: TruckFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="bg-white rounded-xl border border-clay/20 p-6">
+    <form onSubmit={handleSubmit} className="bg-cream rounded-xl border border-clay/20 p-6">
       <h2 className="text-lg font-semibold text-charcoal mb-4">
         {truck ? 'Edit Your Truck' : 'Add Your Truck'}
       </h2>

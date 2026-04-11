@@ -121,7 +121,7 @@ export function LiveMap({ userId }: LiveMapProps) {
             zoom: DEFAULT_ZOOM,
           }}
           style={{ width: '100%', height: '100%' }}
-          mapStyle="mapbox://styles/mapbox/light-v11"
+          mapStyle="mapbox://styles/mapbox/outdoors-v12"
           onClick={() => handleCloseDrawer()}
         >
           {/* Truck pins */}

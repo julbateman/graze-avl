@@ -22,11 +22,23 @@ export default async function HomePage() {
     profile = data as Profile | null
   }
 
+  // Get live truck count
+  const { count: liveCount } = await supabase
+    .from('truck_sessions')
+    .select('id', { count: 'exact', head: true })
+    .eq('status', 'live')
+
   return (
     <main className="flex h-full flex-col">
       {/* Header */}
       <header className="flex items-center justify-between px-4 py-3 border-b border-clay/20">
         <Wordmark size="sm" showTagline={false} />
+        {liveCount != null && liveCount > 0 && (
+          <span className="flex items-center gap-1.5 text-xs font-semibold text-sage">
+            <span className="w-1.5 h-1.5 bg-sage rounded-full animate-pulse" />
+            {liveCount} live now
+          </span>
+        )}
         <nav className="flex items-center gap-3">
           {user ? (
             <>

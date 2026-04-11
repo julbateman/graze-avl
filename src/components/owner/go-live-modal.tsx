@@ -172,7 +172,7 @@ export function GoLiveModal({ truck, onSuccess, onClose }: GoLiveModalProps) {
                     <button
                       key={hours}
                       onClick={() => handleTimeSelect(hours)}
-                      className="py-3 px-4 bg-white border border-clay/30 rounded-lg hover:border-amber text-center"
+                      className="py-3 px-4 bg-cream border border-clay/30 rounded-lg hover:border-amber text-center"
                     >
                       <span className="block font-semibold text-charcoal">
                         {hours} hours
@@ -248,7 +248,7 @@ export function GoLiveModal({ truck, onSuccess, onClose }: GoLiveModalProps) {
               <button
                 onClick={handleGoLive}
                 disabled={loading}
-                className="w-full py-3 bg-sage text-cream rounded-lg font-semibold text-lg hover:bg-sage/90 disabled:opacity-50"
+                className="w-full py-3 bg-amber text-cream rounded-lg font-semibold text-lg hover:bg-amber/90 disabled:opacity-50"
               >
                 {loading ? 'Going live...' : 'Go Live!'}
               </button>
