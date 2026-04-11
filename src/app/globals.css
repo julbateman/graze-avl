@@ -48,6 +48,11 @@
   }
 }
 
+/* Safe area support for PWA / notched devices */
+:root {
+  --safe-area-bottom: env(safe-area-inset-bottom, 0px);
+}
+
 /* Base styles */
 body {
   background: var(--background);

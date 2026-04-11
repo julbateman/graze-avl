@@ -149,7 +149,7 @@ export function TruckDrawer({
           <div className="w-10 h-1 bg-clay/30 rounded-full" />
         </div>
 
-        <div className="px-4 pb-6">
+        <div className="px-4 pb-6" style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))' }}>
           {/* Header */}
           <div className="flex items-start gap-4">
             {/* Photo */}

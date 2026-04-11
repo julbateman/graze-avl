@@ -69,7 +69,7 @@ export function LiveMap({ userId }: LiveMapProps) {
     return (
       <div className="flex-1 flex flex-col">
         {/* Controls */}
-        <div className="px-4 py-3 border-b border-clay/20 bg-cream">
+        <div className="px-4 pt-3 pb-3 border-b border-clay/20 bg-cream" style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))' }}>
           <MapControls
             filter={filter}
             onFilterChange={setFilter}
@@ -159,7 +159,7 @@ export function LiveMap({ userId }: LiveMapProps) {
       </div>
 
       {/* Bottom controls */}
-      <div className="px-4 py-3 border-t border-clay/20 bg-cream">
+      <div className="px-4 pt-3 pb-3 border-t border-clay/20 bg-cream" style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))' }}>
         <MapControls
           filter={filter}
           onFilterChange={setFilter}
