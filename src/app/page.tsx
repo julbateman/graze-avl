@@ -33,8 +33,8 @@ export default async function HomePage() {
   return (
     <main className="flex h-full flex-col">
       {/* Header */}
-      <header className="flex items-center justify-between px-4 py-3 border-b border-clay/20">
-        <Wordmark size="sm" showTagline={false} />
+      <header className="flex items-center justify-between px-4 py-2 border-b border-clay/20">
+        <Wordmark size="sm" showTagline={true} />
         <nav className="flex items-center gap-3">
           {user ? (
             <>

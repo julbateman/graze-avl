@@ -6,21 +6,18 @@ interface WordmarkProps {
 const sizes = {
   sm: {
     graze: 'text-2xl',
-    city: 'text-xs',
-    tagline: 'text-[10px]',
-    cityOffset: '-top-1',
+    city: 'text-xl',
+    tagline: 'text-[8px]',
   },
   md: {
     graze: 'text-4xl',
-    city: 'text-sm',
-    tagline: 'text-xs',
-    cityOffset: '-top-1.5',
+    city: 'text-3xl',
+    tagline: 'text-[10px]',
   },
   lg: {
     graze: 'text-5xl',
-    city: 'text-base',
-    tagline: 'text-sm',
-    cityOffset: '-top-2',
+    city: 'text-4xl',
+    tagline: 'text-xs',
   },
 }
 
@@ -29,16 +26,12 @@ export function Wordmark({ size = 'md', showTagline = true }: WordmarkProps) {
 
   return (
     <div className="inline-flex flex-col items-center">
-      <div className="relative inline-block">
+      <div className="inline-flex items-baseline gap-0.5">
         <span className={`wordmark-graze ${s.graze}`}>Graze</span>
-        <span
-          className={`wordmark-city absolute ${s.cityOffset} -right-8 ${s.city}`}
-        >
-          AVL
-        </span>
+        <span className={`wordmark-city ${s.city}`}>AVL</span>
       </div>
       {showTagline && (
-        <span className={`wordmark-tagline mt-1 ${s.tagline}`}>
+        <span className={`wordmark-tagline ${s.tagline}`}>
           follow the trucks
         </span>
       )}
