@@ -36,8 +36,8 @@
   --color-cream: #F5F0E8;
   --color-charcoal: #282520;
 
-  /* Fonts - Josefin Sans as primary UI font */
-  --font-sans: var(--font-josefin-sans), system-ui, sans-serif;
+  /* Fonts - DM Sans as primary UI font */
+  --font-sans: var(--font-dm-sans), system-ui, sans-serif;
 }
 
 /* Dark mode - Charcoal background */

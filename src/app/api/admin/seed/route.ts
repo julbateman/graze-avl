@@ -87,6 +87,60 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true, data: venue })
     }
 
+    if (type === 'session') {
+      // Create a truck session (go live or scheduled)
+      const { truck_id, venue_id, starts_at, ends_at, note, go_live_now } = data
+
+      if (!truck_id || !venue_id || !ends_at) {
+        return NextResponse.json(
+          { error: 'truck_id, venue_id, and ends_at are required' },
+          { status: 400 }
+        )
+      }
+
+      const now = new Date().toISOString()
+
+      const sessionData = {
+        truck_id,
+        venue_id,
+        status: go_live_now ? 'live' : 'scheduled',
+        starts_at: go_live_now ? now : starts_at,
+        ends_at,
+        went_live_at: go_live_now ? now : null,
+        note: note || null,
+      }
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data: session, error: sessionError } = await (adminSupabase as any)
+        .from('truck_sessions')
+        .insert(sessionData)
+        .select()
+        .single()
+
+      if (sessionError) {
+        return NextResponse.json({ error: sessionError.message }, { status: 500 })
+      }
+
+      // Update venue appearance_count and last_active_at
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data: venueData } = await (adminSupabase as any)
+        .from('venues')
+        .select('appearance_count')
+        .eq('id', venue_id)
+        .single()
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      await (adminSupabase as any)
+        .from('venues')
+        .update({
+          appearance_count: (venueData?.appearance_count || 0) + 1,
+          last_active_at: now,
+        })
+        .eq('id', venue_id)
+
+      return NextResponse.json({ success: true, data: session })
+    }
+
     return NextResponse.json({ error: 'Invalid type' }, { status: 400 })
   } catch (error) {
     console.error('Seed API error:', error)

@@ -186,9 +186,21 @@ export function TruckDrawer({
               )}
 
               {venue && (
-                <p className="text-sm text-charcoal mt-1">
-                  at <span className="font-semibold">{venue.name}</span>
-                </p>
+                <div className="mt-1">
+                  <p className="text-sm text-charcoal">
+                    at <span className="font-semibold">{venue.name}</span>
+                  </p>
+                  {venue.lat && venue.lng && (
+                    <a
+                      href={`https://www.google.com/maps/dir/?api=1&destination=${venue.lat},${venue.lng}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-sm text-amber hover:text-amber/80 mt-1"
+                    >
+                      Get Directions →
+                    </a>
+                  )}
+                </div>
               )}
 
               <p className="text-sm text-clay mt-1">

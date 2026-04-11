@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import type { Truck, Venue, VenueCategory } from '@/types/database'
+import { ScheduleModal } from '@/components/admin/schedule-modal'
 
 type SeedClientProps = {
   venues: Venue[]
@@ -11,6 +12,7 @@ type SeedClientProps = {
 
 export function SeedClient({ venues: initialVenues, unclaimedTrucks }: SeedClientProps) {
   const router = useRouter()
+  const [schedulingTruck, setSchedulingTruck] = useState<Truck | null>(null)
 
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -32,6 +34,28 @@ export function SeedClient({ venues: initialVenues, unclaimedTrucks }: SeedClien
   const [newVenueCategory, setNewVenueCategory] = useState<VenueCategory>('other')
   const [newVenueLat, setNewVenueLat] = useState('')
   const [newVenueLng, setNewVenueLng] = useState('')
+  const [locating, setLocating] = useState(false)
+
+  const handleUseLocation = () => {
+    if (!navigator.geolocation) {
+      setError('Geolocation is not supported by your browser')
+      return
+    }
+
+    setLocating(true)
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setNewVenueLat(position.coords.latitude.toString())
+        setNewVenueLng(position.coords.longitude.toString())
+        setLocating(false)
+      },
+      () => {
+        setError('Unable to get your location')
+        setLocating(false)
+      },
+      { enableHighAccuracy: true }
+    )
+  }
 
   const handleCreateVenue = async () => {
     if (!newVenueName.trim()) return
@@ -287,6 +311,14 @@ export function SeedClient({ venues: initialVenues, unclaimedTrucks }: SeedClien
                     className="px-3 py-2 border border-clay/30 rounded-lg focus:outline-none focus:border-amber"
                   />
                 </div>
+                <button
+                  type="button"
+                  onClick={handleUseLocation}
+                  disabled={locating}
+                  className="w-full py-2 border border-clay/30 rounded-lg text-clay hover:border-amber hover:text-amber disabled:opacity-50"
+                >
+                  {locating ? 'Getting location...' : newVenueLat ? '✓ Location set' : 'Use my current location'}
+                </button>
                 <div className="flex gap-2">
                   <button
                     type="button"
@@ -363,13 +395,37 @@ export function SeedClient({ venues: initialVenues, unclaimedTrucks }: SeedClien
                     <p className="text-sm text-clay">{truck.cuisine_type}</p>
                   )}
                 </div>
-                <span className="text-xs text-amber bg-amber/10 px-2 py-1 rounded">
-                  Unclaimed
-                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setSchedulingTruck(truck)}
+                    className="px-3 py-1 bg-sage text-cream rounded text-sm font-medium hover:bg-sage/90"
+                  >
+                    Schedule
+                  </button>
+                  <span className="text-xs text-amber bg-amber/10 px-2 py-1 rounded">
+                    Unclaimed
+                  </span>
+                </div>
               </div>
             ))}
           </div>
         </div>
+      )}
+
+      {/* Schedule Modal */}
+      {schedulingTruck && (
+        <ScheduleModal
+          truck={schedulingTruck}
+          venues={venues}
+          onSuccess={() => {
+            setSchedulingTruck(null)
+            router.refresh()
+          }}
+          onClose={() => setSchedulingTruck(null)}
+          onVenueCreated={(newVenue) => {
+            setVenues([newVenue, ...venues])
+          }}
+        />
       )}
     </div>
   )

@@ -1,10 +1,10 @@
 import type { Metadata, Viewport } from 'next'
-import { Josefin_Sans } from 'next/font/google'
+import { DM_Sans } from 'next/font/google'
 import { Providers } from '@/components/providers'
 import './globals.css'
 
-const josefinSans = Josefin_Sans({
-  variable: '--font-josefin-sans',
+const dmSans = DM_Sans({
+  variable: '--font-dm-sans',
   subsets: ['latin'],
   weight: ['300', '400', '600'],
   display: 'swap',
@@ -42,7 +42,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" className={`${josefinSans.variable} h-full`}>
+    <html lang="en" className={`${dmSans.variable} h-full`}>
       <head>
         {/* Wordmark fonts - Fuzzy Bubbles and Big Shoulders Display */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
