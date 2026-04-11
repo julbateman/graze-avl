@@ -6,7 +6,7 @@ import 'mapbox-gl/dist/mapbox-gl.css'
 
 import { TruckPin } from './truck-pin'
 import { TruckDrawer } from './truck-drawer'
-import { MapControls } from './map-controls'
+import { MapControls, MapFloatingControls } from './map-controls'
 import { useTruckSessions, type SessionWithDetails } from '@/hooks/use-truck-sessions'
 import { useUserLocation } from '@/hooks/use-user-location'
 
@@ -30,8 +30,45 @@ export function LiveMap({ userId }: LiveMapProps) {
   const [selectedSession, setSelectedSession] = useState<SessionWithDetails | null>(null)
   const [drawerOpen, setDrawerOpen] = useState(false)
 
+  const [bearing, setBearing] = useState(0)
+
   const { sessions, loading, error } = useTruckSessions(filter)
   const { location, loading: locating, requestLocation } = useUserLocation()
+
+  // Filter sessions based on current filter mode
+  const filteredSessions = sessions.filter((session) => {
+    if (filter === 'live') {
+      return session.status === 'live'
+    }
+    return true
+  })
+
+  const handleFitTrucks = useCallback(() => {
+    if (!mapRef.current || filteredSessions.length === 0) return
+
+    const coords = filteredSessions
+      .filter((s) => s.venue?.lat && s.venue?.lng)
+      .map((s) => ([
+        Number(s.venue!.lng),
+        Number(s.venue!.lat),
+      ] as [number, number]))
+
+    if (coords.length === 0) return
+
+    if (coords.length === 1) {
+      mapRef.current.flyTo({ center: coords[0], zoom: 15, duration: 800 })
+      return
+    }
+
+    const lngs = coords.map(([lng]) => lng)
+    const lats = coords.map(([, lat]) => lat)
+    const bounds: [[number, number], [number, number]] = [
+      [Math.min(...lngs), Math.min(...lats)],
+      [Math.max(...lngs), Math.max(...lats)],
+    ]
+
+    mapRef.current.fitBounds(bounds, { padding: 80, maxZoom: 15, duration: 800 })
+  }, [filteredSessions])
 
   const handleLocateMe = useCallback(() => {
     requestLocation()
@@ -44,6 +81,11 @@ export function LiveMap({ userId }: LiveMapProps) {
     }
   }, [location, requestLocation])
 
+  const handleResetNorth = useCallback(() => {
+    if (!mapRef.current) return
+    mapRef.current.easeTo({ bearing: 0, duration: 300 })
+  }, [])
+
   const handlePinClick = useCallback((session: SessionWithDetails) => {
     setSelectedSession(session)
     setDrawerOpen(true)
@@ -54,17 +96,6 @@ export function LiveMap({ userId }: LiveMapProps) {
     setTimeout(() => setSelectedSession(null), 300) // Clear after animation
   }, [])
 
-  // Filter sessions based on current filter mode
-  const filteredSessions = sessions.filter((session) => {
-    if (filter === 'live') {
-      return session.status === 'live'
-    }
-    return true
-  })
-
-  const liveSessions = sessions.filter((s) => s.status === 'live')
-  const scheduledSessions = sessions.filter((s) => s.status === 'scheduled')
-
   if (isListView) {
     return (
       <div className="flex-1 flex flex-col">
@@ -74,9 +105,11 @@ export function LiveMap({ userId }: LiveMapProps) {
             filter={filter}
             onFilterChange={setFilter}
             onLocateMe={handleLocateMe}
+            onFitTrucks={handleFitTrucks}
             onListView={() => setIsListView(false)}
             isListView={isListView}
             locating={locating}
+            hasTrucks={filteredSessions.length > 0}
           />
         </div>
 
@@ -122,6 +155,7 @@ export function LiveMap({ userId }: LiveMapProps) {
           }}
           style={{ width: '100%', height: '100%' }}
           mapStyle="mapbox://styles/julbateman/cmnudmdsw007701s7gr9n7905"
+          onRotate={(e) => setBearing(e.viewState.bearing)}
           onClick={() => handleCloseDrawer()}
         >
           {/* Truck pins */}
@@ -133,6 +167,16 @@ export function LiveMap({ userId }: LiveMapProps) {
             />
           ))}
         </Map>
+
+        {/* Floating map controls — bottom right */}
+        <MapFloatingControls
+          onLocateMe={handleLocateMe}
+          onFitTrucks={handleFitTrucks}
+          onResetNorth={handleResetNorth}
+          bearing={bearing}
+          locating={locating}
+          hasTrucks={filteredSessions.length > 0}
+        />
 
         {/* Loading overlay */}
         {loading && (
@@ -158,15 +202,17 @@ export function LiveMap({ userId }: LiveMapProps) {
         )}
       </div>
 
-      {/* Bottom controls */}
+      {/* Bottom bar — filter + list toggle only */}
       <div className="px-4 pt-3 pb-3 border-t border-clay/20 bg-cream" style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))' }}>
         <MapControls
           filter={filter}
           onFilterChange={setFilter}
           onLocateMe={handleLocateMe}
+          onFitTrucks={handleFitTrucks}
           onListView={() => setIsListView(true)}
           isListView={isListView}
           locating={locating}
+          hasTrucks={filteredSessions.length > 0}
         />
       </div>
 

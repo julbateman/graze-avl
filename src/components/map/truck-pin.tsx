@@ -40,26 +40,25 @@ export function TruckPin({ session, onClick }: TruckPinProps) {
             display: 'inline-flex',
             alignItems: 'center',
             gap: '6px',
-            padding: isLive ? '5px 10px 5px 8px' : '4px 9px 4px 7px',
+            padding: isLive ? '4px 8px 4px 7px' : '3px 8px 3px 6px',
             borderRadius: '20px',
             fontFamily: 'var(--font-dm-sans, system-ui, sans-serif)',
-            fontSize: isLive ? '12px' : '11px',
+            fontSize: '11px',
             fontWeight: 600,
             whiteSpace: 'normal',
             wordBreak: 'break-word',
-            maxWidth: '128px',
+            maxWidth: '160px',
             textAlign: 'center',
             lineHeight: '1.2',
             letterSpacing: '0.01em',
-            // Live = solid amber fill; Scheduled/Closed = cream with clay border
-            background: isLive ? '#F5F0E8' : '#F5F0E8',
-            color: isLive ? '#282520' : isScheduled ? '#282520' : '#8C7B65',
-            border: `1.5px solid ${
-              isLive ? '#5C6B4A' : isScheduled ? '#8C7B65' : '#C4BDB4'
+            background: '#F5F0E8',
+            color: isLive ? '#282520' : isScheduled ? '#4A4744' : '#8C7B65',
+            border: `1px solid ${
+              isLive ? '#5C6B4A' : isScheduled ? '#A89E94' : '#C4BDB4'
             }`,
             boxShadow: isLive
-              ? '0 2px 8px rgba(92,107,74,0.25)'
-              : '0 1px 4px rgba(40,37,32,0.12)',
+              ? '0 1px 6px rgba(92,107,74,0.2)'
+              : '0 1px 3px rgba(40,37,32,0.08)',
           }}
         >
           {/* Status dot */}
@@ -84,8 +83,8 @@ export function TruckPin({ session, onClick }: TruckPinProps) {
             marginTop: '-1px',
             borderLeft: '5px solid transparent',
             borderRight: '5px solid transparent',
-            borderTop: `7px solid ${
-              isLive ? '#5C6B4A' : isScheduled ? '#8C7B65' : '#C4BDB4'
+            borderTop: `6px solid ${
+              isLive ? '#5C6B4A' : isScheduled ? '#A89E94' : '#C4BDB4'
             }`,
           }}
         />

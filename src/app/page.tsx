@@ -22,23 +22,19 @@ export default async function HomePage() {
     profile = data as Profile | null
   }
 
-  // Get live truck count
+  // Get live truck count — only current sessions that haven't ended
+  const now = new Date().toISOString()
   const { count: liveCount } = await supabase
     .from('truck_sessions')
     .select('id', { count: 'exact', head: true })
     .eq('status', 'live')
+    .gt('ends_at', now)
 
   return (
     <main className="flex h-full flex-col">
       {/* Header */}
       <header className="flex items-center justify-between px-4 py-3 border-b border-clay/20">
         <Wordmark size="sm" showTagline={false} />
-        {liveCount != null && liveCount > 0 && (
-          <span className="flex items-center gap-1.5 text-xs font-semibold text-sage">
-            <span className="w-1.5 h-1.5 bg-sage rounded-full animate-pulse" />
-            {liveCount} live now
-          </span>
-        )}
         <nav className="flex items-center gap-3">
           {user ? (
             <>
@@ -76,6 +72,14 @@ export default async function HomePage() {
           )}
         </nav>
       </header>
+
+      {/* Live count strip */}
+      {liveCount != null && liveCount > 0 && (
+        <div className="flex items-center justify-center gap-1.5 py-1.5 bg-sage/10 border-b border-sage/20">
+          <span className="w-1.5 h-1.5 bg-sage rounded-full animate-pulse" />
+          <span className="text-xs font-semibold text-sage">{liveCount} trucks live now</span>
+        </div>
+      )}
 
       {/* Live Map */}
       <LiveMap userId={user?.id} />
