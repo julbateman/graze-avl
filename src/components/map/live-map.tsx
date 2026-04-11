@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback, useRef } from 'react'
+import { useState, useCallback, useRef, useEffect } from 'react'
 import Map, { type MapRef } from 'react-map-gl/mapbox'
 import 'mapbox-gl/dist/mapbox-gl.css'
 
@@ -26,6 +26,10 @@ type LiveMapProps = {
 export function LiveMap({ userId }: LiveMapProps) {
   const mapRef = useRef<MapRef>(null)
   const [filter, setFilter] = useState<FilterMode>('all')
+  const handleFilterChange = useCallback((f: FilterMode) => {
+    setFilter(f)
+    setHasAutoFit(false)
+  }, [])
   const [isListView, setIsListView] = useState(false)
   const [selectedSession, setSelectedSession] = useState<SessionWithDetails | null>(null)
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -42,6 +46,32 @@ export function LiveMap({ userId }: LiveMapProps) {
     }
     return true
   })
+
+  const [hasAutoFit, setHasAutoFit] = useState(false)
+
+  // Auto-fit to pins on first load once sessions arrive
+  useEffect(() => {
+    if (hasAutoFit || loading || filteredSessions.length === 0 || !mapRef.current) return
+
+    const coords = filteredSessions
+      .filter((s) => s.venue?.lat && s.venue?.lng)
+      .map((s) => ([Number(s.venue!.lng), Number(s.venue!.lat)] as [number, number]))
+
+    if (coords.length === 0) return
+
+    if (coords.length === 1) {
+      mapRef.current.flyTo({ center: coords[0], zoom: 15, duration: 600 })
+    } else {
+      const lngs = coords.map(([lng]) => lng)
+      const lats = coords.map(([, lat]) => lat)
+      mapRef.current.fitBounds(
+        [[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]],
+        { padding: 80, maxZoom: 15, duration: 600 }
+      )
+    }
+
+    setHasAutoFit(true)
+  }, [filteredSessions, loading, hasAutoFit])
 
   const handleFitTrucks = useCallback(() => {
     if (!mapRef.current || filteredSessions.length === 0) return
@@ -103,13 +133,9 @@ export function LiveMap({ userId }: LiveMapProps) {
         <div className="px-4 pt-3 pb-3 border-b border-clay/20 bg-cream" style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))' }}>
           <MapControls
             filter={filter}
-            onFilterChange={setFilter}
-            onLocateMe={handleLocateMe}
-            onFitTrucks={handleFitTrucks}
+            onFilterChange={handleFilterChange}
             onListView={() => setIsListView(false)}
             isListView={isListView}
-            locating={locating}
-            hasTrucks={filteredSessions.length > 0}
           />
         </div>
 
@@ -203,16 +229,18 @@ export function LiveMap({ userId }: LiveMapProps) {
       </div>
 
       {/* Bottom bar — filter + list toggle only */}
-      <div className="px-4 pt-3 pb-3 border-t border-clay/20 bg-cream" style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))' }}>
+      <div style={{
+        padding: '12px 16px',
+        paddingBottom: 'calc(12px + env(safe-area-inset-bottom, 0px))',
+        borderTop: '1px solid rgba(140,123,101,0.2)',
+        background: '#F5F0E8',
+        flexShrink: 0,
+      }}>
         <MapControls
           filter={filter}
-          onFilterChange={setFilter}
-          onLocateMe={handleLocateMe}
-          onFitTrucks={handleFitTrucks}
+          onFilterChange={handleFilterChange}
           onListView={() => setIsListView(true)}
           isListView={isListView}
-          locating={locating}
-          hasTrucks={filteredSessions.length > 0}
         />
       </div>
 
