@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import Link from 'next/link'
 import type { SessionWithDetails } from '@/hooks/use-truck-sessions'
 import { createClient } from '@/lib/supabase/client'
@@ -35,6 +35,11 @@ export function TruckDrawer({
   const [showFlagConfirm, setShowFlagConfirm] = useState(false)
   const [showClaimModal, setShowClaimModal] = useState(false)
   const [showClaimSuccess, setShowClaimSuccess] = useState(false)
+  const [hasRecommended, setHasRecommended] = useState(false)
+  const [recommendLoading, setRecommendLoading] = useState(false)
+  const [dragY, setDragY] = useState(0)
+  const startY = useRef(0)
+  const isDragging = useRef(false)
   const supabase = createClient()
   const { showToast } = useToast()
 
@@ -57,12 +62,35 @@ export function TruckDrawer({
     checkFollow()
   }, [userId, session, supabase])
 
-  // Reset modals when drawer closes
+  // Check if user has already recommended this truck
+  useEffect(() => {
+    if (!userId || !session) {
+      setHasRecommended(false)
+      return
+    }
+
+    const checkRecommendation = async () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data } = await (supabase as any)
+        .from('recommendations')
+        .select('id')
+        .eq('customer_id', userId)
+        .eq('truck_id', session.truck.id)
+        .single()
+
+      setHasRecommended(!!data)
+    }
+
+    checkRecommendation()
+  }, [userId, session, supabase])
+
+  // Reset modals and drag state when drawer closes
   useEffect(() => {
     if (!isOpen) {
       setShowFlagConfirm(false)
       setShowClaimModal(false)
       setShowClaimSuccess(false)
+      setDragY(0)
     }
   }, [isOpen])
 
@@ -115,6 +143,62 @@ export function TruckDrawer({
     }
   }
 
+  const handleRecommend = async () => {
+    if (!userId || !session || session.status !== 'live') return
+
+    setRecommendLoading(true)
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const client = supabase as any
+
+      // Insert recommendation
+      await client.from('recommendations').insert({
+        customer_id: userId,
+        truck_id: session.truck.id,
+        session_id: session.id,
+        sentiment: 'recommend',
+      })
+
+      // Update truck's recommend_count
+      await client
+        .from('trucks')
+        .update({ recommend_count: (session.truck.recommend_count || 0) + 1 })
+        .eq('id', session.truck.id)
+
+      setHasRecommended(true)
+      showToast('Thanks for the recommendation!')
+    } catch (err) {
+      console.error('Error recommending:', err)
+      showToast('Something went wrong. Please try again.', 'error')
+    } finally {
+      setRecommendLoading(false)
+    }
+  }
+
+  // Swipe-to-close handlers
+  const handleTouchStart = (e: React.TouchEvent) => {
+    startY.current = e.touches[0].clientY
+    isDragging.current = true
+  }
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (!isDragging.current) return
+    const currentY = e.touches[0].clientY
+    const diff = currentY - startY.current
+    // Only allow dragging down
+    if (diff > 0) {
+      setDragY(diff)
+    }
+  }
+
+  const handleTouchEnd = () => {
+    isDragging.current = false
+    if (dragY > 100) {
+      onClose()
+    }
+    setDragY(0)
+  }
+
   if (!session) return null
 
   const { truck, venue, status, ends_at } = session
@@ -139,13 +223,20 @@ export function TruckDrawer({
         className={`
           fixed bottom-0 left-0 right-0 z-50
           bg-cream rounded-t-2xl shadow-xl
-          transform transition-transform duration-300 ease-out
+          transform transition-transform ease-out
           ${isOpen ? 'translate-y-0' : 'translate-y-full'}
+          ${dragY > 0 ? '' : 'duration-300'}
           max-h-[70vh] overflow-y-auto
         `}
+        style={{ transform: isOpen && dragY > 0 ? `translateY(${dragY}px)` : undefined }}
       >
-        {/* Handle */}
-        <div className="flex justify-center py-3">
+        {/* Handle - swipe to close */}
+        <div
+          className="flex justify-center py-3 cursor-grab active:cursor-grabbing touch-none"
+          onTouchStart={handleTouchStart}
+          onTouchMove={handleTouchMove}
+          onTouchEnd={handleTouchEnd}
+        >
           <div className="w-10 h-1 bg-clay/30 rounded-full" />
         </div>
 
@@ -258,14 +349,46 @@ export function TruckDrawer({
               </Link>
             )}
 
-            {/* Recommend button (disabled - not in MVP) */}
-            <button
-              disabled
-              className="flex-1 py-2.5 rounded-lg font-semibold bg-clay/20 text-clay cursor-not-allowed"
-              title="Visit this truck to add your recommendation"
-            >
-              Recommend
-            </button>
+            {/* Recommend button - only works for live trucks when logged in */}
+            {userId && status === 'live' ? (
+              <button
+                onClick={handleRecommend}
+                disabled={recommendLoading || hasRecommended}
+                className={`
+                  flex-1 py-2.5 rounded-lg font-semibold transition-colors
+                  flex items-center justify-center gap-2
+                  ${
+                    hasRecommended
+                      ? 'bg-sage/10 text-sage border border-sage'
+                      : 'bg-sage text-cream hover:bg-sage/90'
+                  }
+                  disabled:opacity-50
+                `}
+              >
+                {recommendLoading ? (
+                  <Spinner className="w-5 h-5" />
+                ) : hasRecommended ? (
+                  'Recommended'
+                ) : (
+                  'Recommend'
+                )}
+              </button>
+            ) : !userId ? (
+              <Link
+                href="/auth/login"
+                className="flex-1 py-2.5 rounded-lg font-semibold bg-sage text-cream text-center hover:bg-sage/90"
+              >
+                Sign in to recommend
+              </Link>
+            ) : (
+              <button
+                disabled
+                className="flex-1 py-2.5 rounded-lg font-semibold bg-clay/20 text-clay cursor-not-allowed"
+                title="Only live trucks can be recommended"
+              >
+                Recommend
+              </button>
+            )}
           </div>
 
           {/* Flag section */}

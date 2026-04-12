@@ -15,9 +15,19 @@ const TRUCK_PATH = "M 1356.902344 829.359375 L 1291.410156 596.359375 C 1281.906
 export function VenueClusterPin({ venue, sessions, onClick }: VenueClusterPinProps) {
   if (!venue.lat || !venue.lng) return null
 
-  const isAnyLive = sessions.some((s) => s.status === 'live')
+  const liveCount = sessions.filter((s) => s.status === 'live').length
+  const scheduledCount = sessions.filter((s) => s.status === 'scheduled').length
+  const isAnyLive = liveCount > 0
   const count = sessions.length
   const name = venue.name.length > 12 ? venue.name.slice(0, 11) + '…' : venue.name
+
+  // Build status label
+  let statusLabel = ''
+  if (liveCount > 0 && scheduledCount > 0) {
+    statusLabel = `${liveCount} live · ${scheduledCount} later`
+  } else if (scheduledCount > 0) {
+    statusLabel = `${scheduledCount} scheduled`
+  }
 
   return (
     <Marker
@@ -49,24 +59,49 @@ export function VenueClusterPin({ venue, sessions, onClick }: VenueClusterPinPro
         {/* Pill */}
         <div style={{
           display: 'inline-flex',
+          flexDirection: 'column',
           alignItems: 'center',
-          gap: '5px',
-          padding: '4px 9px 4px 6px',
-          borderRadius: '20px',
+          gap: '1px',
+          padding: statusLabel ? '4px 9px 3px 9px' : '4px 9px 4px 6px',
+          borderRadius: '12px',
           fontFamily: 'var(--font-dm-sans, system-ui, sans-serif)',
           fontSize: '11px',
           fontWeight: 600,
           whiteSpace: 'nowrap',
           lineHeight: '1.2',
-          background: '#F5F0E8',
-          color: isAnyLive ? '#282520' : '#6B6560',
-          border: `1.5px solid ${isAnyLive ? '#5C6B4A' : '#A89E94'}`,
-          boxShadow: isAnyLive ? '0 1px 6px rgba(92,107,74,0.2)' : '0 1px 3px rgba(40,37,32,0.08)',
+          background: isAnyLive ? '#5C6B4A' : '#E8E4DD',
+          color: isAnyLive ? '#F5F0E8' : '#6B6560',
+          border: `1.5px solid ${isAnyLive ? '#4A5A3A' : '#D0C9C0'}`,
+          boxShadow: isAnyLive ? '0 2px 8px rgba(92,107,74,0.3)' : '0 1px 3px rgba(40,37,32,0.08)',
         }}>
-          <svg width="16" height="11" viewBox="137 371 1226 758" style={{ flexShrink: 0 }}>
-            <path d={TRUCK_PATH} fill={isAnyLive ? '#5C6B4A' : '#A89E94'} />
-          </svg>
-          {name}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+            {isAnyLive && (
+              <span
+                className="animate-pulse"
+                style={{
+                  width: '6px',
+                  height: '6px',
+                  borderRadius: '50%',
+                  background: '#F5F0E8',
+                  flexShrink: 0,
+                }}
+              />
+            )}
+            <svg width="16" height="11" viewBox="137 371 1226 758" style={{ flexShrink: 0 }}>
+              <path d={TRUCK_PATH} fill={isAnyLive ? '#F5F0E8' : '#8C8580'} />
+            </svg>
+            {name}
+          </div>
+          {statusLabel && (
+            <div style={{
+              fontSize: '9px',
+              fontWeight: 500,
+              color: isAnyLive ? 'rgba(245,240,232,0.8)' : '#8C8580',
+              marginTop: '1px',
+            }}>
+              {statusLabel}
+            </div>
+          )}
         </div>
 
         {/* Pointer */}
@@ -74,7 +109,7 @@ export function VenueClusterPin({ venue, sessions, onClick }: VenueClusterPinPro
           width: 0, height: 0, marginTop: '-1px',
           borderLeft: '5px solid transparent',
           borderRight: '5px solid transparent',
-          borderTop: `6px solid ${isAnyLive ? '#5C6B4A' : '#A89E94'}`,
+          borderTop: `6px solid ${isAnyLive ? '#5C6B4A' : '#D0C9C0'}`,
         }} />
       </button>
     </Marker>

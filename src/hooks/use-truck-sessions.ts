@@ -76,9 +76,15 @@ export function useTruckSessions(filter: FilterMode = 'all') {
         async () => { fetchSessions() })
       .subscribe()
 
+    // Auto-refresh every 60 seconds to catch status changes
+    const refreshInterval = setInterval(() => {
+      fetchSessions()
+    }, 60000)
+
     return () => {
       supabase.removeChannel(sessionsChannel)
       supabase.removeChannel(trucksChannel)
+      clearInterval(refreshInterval)
     }
   }, [supabase, fetchSessions])
 
