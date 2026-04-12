@@ -32,42 +32,26 @@ export function useTruckSessions(filter: FilterMode = 'all') {
         .from('truck_sessions')
         .select(`*, truck:trucks(*), venue:venues(*)`)
         .gte('starts_at', todayStart.toISOString())
-        .lte('ends_at', todayEnd.toISOString()) // use ends_at not starts_at so we catch sessions that started yesterday but end today
+        .lte('starts_at', todayEnd.toISOString())
 
       if (filter === 'live') {
         query = query.eq('status', 'live')
       } else {
-        query = query.in('status', ['live', 'scheduled', 'closed', 'expired'])
+        // Only show live and scheduled - not closed or expired
+        query = query.in('status', ['live', 'scheduled'])
       }
 
       const { data, error: fetchError } = await query
       if (fetchError) throw fetchError
 
-      const thirtyMinutesAgo = new Date(now.getTime() - 30 * 60 * 1000)
-
-      const filteredData = (data as SessionWithDetails[]).filter((session) => {
-        // Always drop sessions whose end time has passed by more than 30 min
-        if (new Date(session.ends_at) < thirtyMinutesAgo) return false
-
-        // Drop closed/expired sessions older than 30 min
-        if ((session.status === 'closed' || session.status === 'expired')) {
-          if (session.closed_at && new Date(session.closed_at) < thirtyMinutesAgo) return false
-          // If no closed_at but ends_at is past, drop it
-          if (!session.closed_at && new Date(session.ends_at) < thirtyMinutesAgo) return false
-        }
-
-        return true
+      // Filter out sessions that have passed their end time
+      const validSessions = (data as SessionWithDetails[]).filter((session) => {
+        const endsAt = new Date(session.ends_at)
+        // Keep if ends_at is in the future
+        return endsAt > now
       })
 
-      // Normalise status: if a session is marked 'live' but ends_at has passed, treat as closed
-      const normalisedData = filteredData.map((session) => {
-        if (session.status === 'live' && new Date(session.ends_at) < now) {
-          return { ...session, status: 'closed' as const }
-        }
-        return session
-      })
-
-      setSessions(normalisedData)
+      setSessions(validSessions)
     } catch (err) {
       setError(err as Error)
     } finally {
@@ -78,13 +62,24 @@ export function useTruckSessions(filter: FilterMode = 'all') {
   useEffect(() => {
     fetchSessions()
 
-    const channel = supabase
+    // Subscribe to truck_sessions changes
+    const sessionsChannel = supabase
       .channel('truck_sessions_changes')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'truck_sessions' },
         async () => { fetchSessions() })
       .subscribe()
 
-    return () => { supabase.removeChannel(channel) }
+    // Subscribe to trucks changes (for deletions, updates)
+    const trucksChannel = supabase
+      .channel('trucks_changes')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'trucks' },
+        async () => { fetchSessions() })
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(sessionsChannel)
+      supabase.removeChannel(trucksChannel)
+    }
   }, [supabase, fetchSessions])
 
   return { sessions, loading, error, refetch: fetchSessions }
