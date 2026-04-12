@@ -68,6 +68,12 @@ export default async function AdminDashboard() {
         </h2>
         <div className="flex flex-wrap gap-3">
           <Link
+            href="/admin/demo"
+            className="px-4 py-2 bg-sage text-cream rounded-lg font-semibold hover:bg-sage/90"
+          >
+            Demo Mode
+          </Link>
+          <Link
             href="/admin/claims"
             className="px-4 py-2 bg-amber text-cream rounded-lg font-semibold hover:bg-amber/90"
           >

@@ -36,6 +36,9 @@ export default async function AdminLayout({
             Graze AVL Admin
           </Link>
           <nav className="flex items-center gap-4 text-sm">
+            <Link href="/admin/demo" className="hover:text-amber">
+              Demo
+            </Link>
             <Link href="/admin/claims" className="hover:text-amber">
               Claims
             </Link>

@@ -8,14 +8,29 @@ type TruckPinProps = {
   onClick: () => void
 }
 
+const TRUCK_PATH = "M 1356.902344 829.359375 L 1291.410156 596.359375 C 1281.90625 562.546875 1251.933594 539.824219 1216.828125 539.824219 L 960.058594 539.824219 L 960.058594 410.734375 C 960.058594 389.324219 942.648438 371.902344 921.25 371.902344 L 176.257812 371.902344 C 154.859375 371.902344 137.453125 389.324219 137.453125 410.734375 L 137.453125 985.175781 C 137.453125 1006.589844 154.859375 1024.007812 176.257812 1024.007812 L 269.828125 1024.007812 C 276.332031 1082.589844 326.097656 1128.304688 386.351562 1128.304688 C 446.605469 1128.304688 496.367188 1082.589844 502.871094 1024.007812 L 996.777344 1024.007812 C 1003.28125 1082.589844 1053.042969 1128.304688 1113.300781 1128.304688 C 1173.554688 1128.304688 1223.316406 1082.589844 1229.820312 1024.007812 L 1323.394531 1024.007812 C 1344.792969 1024.007812 1362.203125 1006.589844 1362.203125 985.175781 L 1362.203125 867.804688 C 1362.203125 854.261719 1360.566406 842.402344 1356.902344 829.359375 Z"
+
+function TruckIcon({ fill, stroke }: { fill: string; stroke?: string }) {
+  return (
+    <svg width="16" height="11" viewBox="137 371 1226 758" style={{ flexShrink: 0 }}>
+      <path
+        d={TRUCK_PATH}
+        fill={fill}
+        stroke={stroke}
+        strokeWidth={stroke ? 60 : 0}
+      />
+    </svg>
+  )
+}
+
 export function TruckPin({ session, onClick }: TruckPinProps) {
   const { truck, venue, status } = session
 
   if (!venue?.lat || !venue?.lng) return null
 
   const isLive = status === 'live'
-  const isScheduled = status === 'scheduled'
   const isClosed = status === 'closed'
+  const name = truck.name.length > 14 ? truck.name.slice(0, 13) + '…' : truck.name
 
   return (
     <Marker
@@ -28,66 +43,39 @@ export function TruckPin({ session, onClick }: TruckPinProps) {
       }}
     >
       <button
-        style={{ opacity: isClosed ? 0.5 : 1 }}
-        className={`relative flex flex-col items-center transition-transform hover:scale-105 ${
-          isLive ? 'z-20 scale-105' : 'z-10'
-        }`}
+        style={{ opacity: isClosed ? 0.5 : 1, background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}
+        className={`flex flex-col items-center transition-transform hover:scale-105 ${isLive ? 'z-20 scale-105' : 'z-10'}`}
         aria-label={`${truck.name} - ${status}`}
       >
         {/* Pill */}
-        <div
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '6px',
-            padding: isLive ? '4px 8px 4px 7px' : '3px 8px 3px 6px',
-            borderRadius: '20px',
-            fontFamily: 'var(--font-dm-sans, system-ui, sans-serif)',
-            fontSize: '11px',
-            fontWeight: 600,
-            whiteSpace: 'normal',
-            wordBreak: 'break-word',
-            maxWidth: '160px',
-            textAlign: 'center',
-            lineHeight: '1.2',
-            letterSpacing: '0.01em',
-            background: '#F5F0E8',
-            color: isLive ? '#282520' : isScheduled ? '#4A4744' : '#8C7B65',
-            border: `1px solid ${
-              isLive ? '#5C6B4A' : isScheduled ? '#A89E94' : '#C4BDB4'
-            }`,
-            boxShadow: isLive
-              ? '0 1px 6px rgba(92,107,74,0.2)'
-              : '0 1px 3px rgba(40,37,32,0.08)',
-          }}
-        >
-          {/* Status dot */}
-          <span
-            style={{
-              width: isLive ? '7px' : '6px',
-              height: isLive ? '7px' : '6px',
-              borderRadius: '50%',
-              flexShrink: 0,
-              background: isLive ? '#5C6B4A' : isScheduled ? '#8C7B65' : '#C4BDB4',
-            }}
-            className={isLive ? 'animate-pulse' : undefined}
+        <div style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '5px',
+          padding: '4px 9px 4px 6px',
+          borderRadius: '20px',
+          fontFamily: 'var(--font-dm-sans, system-ui, sans-serif)',
+          fontSize: '11px',
+          fontWeight: 600,
+          whiteSpace: 'nowrap',
+          lineHeight: '1.2',
+          background: '#F5F0E8',
+          color: isLive ? '#282520' : '#6B6560',
+          border: `1.5px solid ${isLive ? '#5C6B4A' : '#A89E94'}`,
+          boxShadow: isLive ? '0 1px 6px rgba(92,107,74,0.2)' : '0 1px 3px rgba(40,37,32,0.08)',
+        }}>
+          <TruckIcon
+            fill={isLive ? '#5C6B4A' : '#A89E94'}
           />
-          {truck.name}
+          {name}
         </div>
-
-        {/* Pointer triangle */}
-        <div
-          style={{
-            width: 0,
-            height: 0,
-            marginTop: '-1px',
-            borderLeft: '5px solid transparent',
-            borderRight: '5px solid transparent',
-            borderTop: `6px solid ${
-              isLive ? '#5C6B4A' : isScheduled ? '#A89E94' : '#C4BDB4'
-            }`,
-          }}
-        />
+        {/* Pointer */}
+        <div style={{
+          width: 0, height: 0, marginTop: '-1px',
+          borderLeft: '5px solid transparent',
+          borderRight: '5px solid transparent',
+          borderTop: `6px solid ${isLive ? '#5C6B4A' : '#A89E94'}`,
+        }} />
       </button>
     </Marker>
   )

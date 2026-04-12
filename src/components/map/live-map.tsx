@@ -6,6 +6,8 @@ import 'mapbox-gl/dist/mapbox-gl.css'
 
 import { TruckPin } from './truck-pin'
 import { TruckDrawer } from './truck-drawer'
+import { VenueClusterPin } from './venue-cluster-pin'
+import { VenueClusterDrawer } from './venue-cluster-drawer'
 import { MapControls, MapFloatingControls } from './map-controls'
 import { useTruckSessions, type SessionWithDetails } from '@/hooks/use-truck-sessions'
 import { useUserLocation } from '@/hooks/use-user-location'
@@ -33,6 +35,8 @@ export function LiveMap({ userId }: LiveMapProps) {
   const [isListView, setIsListView] = useState(false)
   const [selectedSession, setSelectedSession] = useState<SessionWithDetails | null>(null)
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [clusterVenueId, setClusterVenueId] = useState<string | null>(null)
+  const [clusterDrawerOpen, setClusterDrawerOpen] = useState(false)
 
   const [bearing, setBearing] = useState(0)
 
@@ -72,6 +76,34 @@ export function LiveMap({ userId }: LiveMapProps) {
 
     setHasAutoFit(true)
   }, [filteredSessions, loading, hasAutoFit])
+
+  // Group sessions by venue
+  const sessionsByVenue = filteredSessions.reduce<Record<string, SessionWithDetails[]>>(
+    (acc, session) => {
+      const key = session.venue?.id ?? `no-venue-${session.id}`
+      if (!acc[key]) acc[key] = []
+      acc[key].push(session)
+      return acc
+    },
+    {}
+  )
+
+  const clusterVenue = clusterVenueId
+    ? filteredSessions.find((s) => s.venue?.id === clusterVenueId)?.venue ?? null
+    : null
+  const clusterSessions = clusterVenueId
+    ? (sessionsByVenue[clusterVenueId] ?? [])
+    : []
+
+  const handleClusterClick = useCallback((venueId: string) => {
+    setClusterVenueId(venueId)
+    setClusterDrawerOpen(true)
+  }, [])
+
+  const handleCloseClusterDrawer = useCallback(() => {
+    setClusterDrawerOpen(false)
+    setTimeout(() => setClusterVenueId(null), 300)
+  }, [])
 
   const handleFitTrucks = useCallback(() => {
     if (!mapRef.current || filteredSessions.length === 0) return
@@ -184,14 +216,28 @@ export function LiveMap({ userId }: LiveMapProps) {
           onRotate={(e) => setBearing(e.viewState.bearing)}
           onClick={() => handleCloseDrawer()}
         >
-          {/* Truck pins */}
-          {filteredSessions.map((session) => (
-            <TruckPin
-              key={session.id}
-              session={session}
-              onClick={() => handlePinClick(session)}
-            />
-          ))}
+          {/* Truck pins — single or clustered by venue */}
+          {Object.entries(sessionsByVenue).map(([venueKey, venueSessions]) => {
+            if (venueSessions.length === 1) {
+              return (
+                <TruckPin
+                  key={venueSessions[0].id}
+                  session={venueSessions[0]}
+                  onClick={() => handlePinClick(venueSessions[0])}
+                />
+              )
+            }
+            const venue = venueSessions[0].venue
+            if (!venue) return null
+            return (
+              <VenueClusterPin
+                key={venueKey}
+                venue={venue}
+                sessions={venueSessions}
+                onClick={() => handleClusterClick(venue.id)}
+              />
+            )
+          })}
         </Map>
 
         {/* Floating map controls — bottom right */}
@@ -250,6 +296,17 @@ export function LiveMap({ userId }: LiveMapProps) {
         isOpen={drawerOpen}
         onClose={handleCloseDrawer}
         userId={userId}
+      />
+
+      {/* Venue cluster drawer */}
+      <VenueClusterDrawer
+        venue={clusterVenue}
+        sessions={clusterSessions}
+        isOpen={clusterDrawerOpen}
+        onClose={handleCloseClusterDrawer}
+        onSelectSession={(session) => {
+          handlePinClick(session)
+        }}
       />
     </div>
   )
