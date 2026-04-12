@@ -45,11 +45,23 @@ export function useTruckSessions(filter: FilterMode = 'all') {
       if (fetchError) throw fetchError
 
       // Filter out sessions that have passed their end time
-      const validSessions = (data as SessionWithDetails[]).filter((session) => {
-        const endsAt = new Date(session.ends_at)
-        // Keep if ends_at is in the future
-        return endsAt > now
-      })
+      // Also promote scheduled -> live on client side if start time has passed
+      const validSessions = (data as SessionWithDetails[])
+        .filter((session) => {
+          const endsAt = new Date(session.ends_at)
+          // Keep if ends_at is in the future
+          return endsAt > now
+        })
+        .map((session) => {
+          // Client-side status correction: if scheduled but start time has passed, treat as live
+          if (session.status === 'scheduled') {
+            const startsAt = new Date(session.starts_at)
+            if (now >= startsAt) {
+              return { ...session, status: 'live' as const }
+            }
+          }
+          return session
+        })
 
       setSessions(validSessions)
     } catch (err) {

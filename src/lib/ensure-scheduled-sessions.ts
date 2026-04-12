@@ -26,6 +26,14 @@ export async function ensureScheduledSessionsForToday() {
     .eq('status', 'live')
     .lt('ends_at', nowUTC.toISOString())
 
+  // --- Step 1b: Promote scheduled sessions to live if start time has passed ---
+  await admin
+    .from('truck_sessions')
+    .update({ status: 'live', went_live_at: nowUTC.toISOString() })
+    .eq('status', 'scheduled')
+    .lte('starts_at', nowUTC.toISOString())
+    .gt('ends_at', nowUTC.toISOString())
+
   // --- Step 2: Get current ET date for schedule matching ---
   const etFormatter = new Intl.DateTimeFormat('en-US', {
     timeZone: 'America/New_York',
