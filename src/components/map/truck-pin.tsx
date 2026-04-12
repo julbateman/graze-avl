@@ -29,7 +29,7 @@ export function TruckPin({ session, onClick }: TruckPinProps) {
   if (!venue?.lat || !venue?.lng) return null
 
   const isLive = status === 'live'
-  const isClosed = status === 'closed'
+  const isClosed = status === 'closed' || status === 'expired'
   const name = truck.name.length > 14 ? truck.name.slice(0, 13) + '…' : truck.name
 
   return (

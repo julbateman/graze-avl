@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { Wordmark } from '@/components/wordmark'
 import { LiveMap } from '@/components/map/live-map'
 import { SignOutButton } from '@/components/signout-button'
+import { ensureScheduledSessionsForToday } from '@/lib/ensure-scheduled-sessions'
 import type { Profile } from '@/types/database'
 
 export default async function HomePage() {
@@ -22,6 +23,9 @@ export default async function HomePage() {
     profile = data as Profile | null
   }
 
+  // Ensure scheduled sessions exist for today
+  await ensureScheduledSessionsForToday()
+
   // Get live truck count — only current sessions that haven't ended
   const now = new Date().toISOString()
   const { count: liveCount } = await supabase
@@ -29,6 +33,7 @@ export default async function HomePage() {
     .select('id', { count: 'exact', head: true })
     .eq('status', 'live')
     .gt('ends_at', now)
+    .neq('status', 'expired')
 
   return (
     <main className="flex h-full flex-col">

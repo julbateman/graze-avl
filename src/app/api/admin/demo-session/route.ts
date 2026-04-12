@@ -25,7 +25,8 @@ export async function POST(request: Request) {
   const end = new Date()
   end.setHours(end.getHours() + hours)
 
-  const { data, error } = await admin
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data, error } = await (admin as any)
     .from('truck_sessions')
     .insert({
       truck_id,
@@ -61,7 +62,8 @@ export async function DELETE(request: Request) {
   if (!session_id) return NextResponse.json({ error: 'Missing session_id' }, { status: 400 })
 
   const admin = createAdminClient()
-  const { error } = await admin
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { error } = await (admin as any)
     .from('truck_sessions')
     .update({ status: 'closed', closed_at: new Date().toISOString() })
     .eq('id', session_id)

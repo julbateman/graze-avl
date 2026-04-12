@@ -18,52 +18,56 @@ export function useTruckSessions(filter: FilterMode = 'all') {
 
   const supabase = createClient()
 
-  // Fetch initial sessions
   const fetchSessions = useCallback(async () => {
     try {
       setLoading(true)
 
-      // Get today's start and end in UTC
       const now = new Date()
       const todayStart = new Date(now)
       todayStart.setHours(0, 0, 0, 0)
       const todayEnd = new Date(now)
       todayEnd.setHours(23, 59, 59, 999)
 
-      // Build query based on filter
       let query = supabase
         .from('truck_sessions')
-        .select(
-          `
-          *,
-          truck:trucks(*),
-          venue:venues(*)
-        `
-        )
+        .select(`*, truck:trucks(*), venue:venues(*)`)
         .gte('starts_at', todayStart.toISOString())
-        .lte('starts_at', todayEnd.toISOString())
+        .lte('ends_at', todayEnd.toISOString()) // use ends_at not starts_at so we catch sessions that started yesterday but end today
 
       if (filter === 'live') {
         query = query.eq('status', 'live')
       } else {
-        // Include live, scheduled, and recently closed
-        query = query.in('status', ['live', 'scheduled', 'closed'])
+        query = query.in('status', ['live', 'scheduled', 'closed', 'expired'])
       }
 
       const { data, error: fetchError } = await query
-
       if (fetchError) throw fetchError
 
-      // Filter out closed sessions older than 30 minutes
       const thirtyMinutesAgo = new Date(now.getTime() - 30 * 60 * 1000)
+
       const filteredData = (data as SessionWithDetails[]).filter((session) => {
-        if (session.status === 'closed' && session.closed_at) {
-          return new Date(session.closed_at) > thirtyMinutesAgo
+        // Always drop sessions whose end time has passed by more than 30 min
+        if (new Date(session.ends_at) < thirtyMinutesAgo) return false
+
+        // Drop closed/expired sessions older than 30 min
+        if ((session.status === 'closed' || session.status === 'expired')) {
+          if (session.closed_at && new Date(session.closed_at) < thirtyMinutesAgo) return false
+          // If no closed_at but ends_at is past, drop it
+          if (!session.closed_at && new Date(session.ends_at) < thirtyMinutesAgo) return false
         }
+
         return true
       })
 
-      setSessions(filteredData)
+      // Normalise status: if a session is marked 'live' but ends_at has passed, treat as closed
+      const normalisedData = filteredData.map((session) => {
+        if (session.status === 'live' && new Date(session.ends_at) < now) {
+          return { ...session, status: 'closed' as const }
+        }
+        return session
+      })
+
+      setSessions(normalisedData)
     } catch (err) {
       setError(err as Error)
     } finally {
@@ -71,31 +75,16 @@ export function useTruckSessions(filter: FilterMode = 'all') {
     }
   }, [supabase, filter])
 
-  // Set up real-time subscription
   useEffect(() => {
     fetchSessions()
 
-    // Subscribe to changes on truck_sessions
     const channel = supabase
       .channel('truck_sessions_changes')
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'truck_sessions',
-        },
-        async (payload) => {
-          // Refetch to get joined data
-          // In production, could optimize by updating just the changed record
-          fetchSessions()
-        }
-      )
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'truck_sessions' },
+        async () => { fetchSessions() })
       .subscribe()
 
-    return () => {
-      supabase.removeChannel(channel)
-    }
+    return () => { supabase.removeChannel(channel) }
   }, [supabase, fetchSessions])
 
   return { sessions, loading, error, refetch: fetchSessions }

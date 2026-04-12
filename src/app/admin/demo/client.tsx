@@ -9,7 +9,10 @@ type ActiveSession = {
   truck: Truck
   venue: Venue
   ends_at: string
+  starts_at: string
   status: string
+  note: string | null
+  schedule_id: string | null
 }
 
 export function DemoDashboard() {
@@ -35,11 +38,24 @@ export function DemoDashboard() {
   }, [venueSearch])
 
   const loadData = async () => {
+    // Ensure today's scheduled sessions exist before loading
+    await fetch('/api/admin/ensure-sessions', { method: 'POST' })
+
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const c = supabase as any
+    const now = new Date()
+    const todayStart = new Date(now); todayStart.setHours(0, 0, 0, 0)
+    const todayEnd = new Date(now); todayEnd.setHours(23, 59, 59, 999)
+
     const [{ data: t }, { data: s }, { data: v }] = await Promise.all([
       c.from('trucks').select('*').eq('is_active', true).order('name'),
-      c.from('truck_sessions').select('*, truck:trucks(*), venue:venues(*)').in('status', ['live', 'scheduled']).order('created_at', { ascending: false }),
+      c.from('truck_sessions')
+        .select('*, truck:trucks(*), venue:venues(*)')
+        .in('status', ['live', 'scheduled'])
+        .gte('starts_at', todayStart.toISOString())
+        .lte('starts_at', todayEnd.toISOString())
+        .gt('ends_at', now.toISOString())
+        .order('starts_at', { ascending: true }),
       c.from('venues').select('*').order('appearance_count', { ascending: false }).limit(20),
     ])
     if (t) setTrucks(t)
@@ -58,7 +74,6 @@ export function DemoDashboard() {
     if (!selectedTruck || !selectedVenue) return
     setStep('going-live')
     setError(null)
-
     const res = await fetch('/api/admin/demo-session', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -66,7 +81,6 @@ export function DemoDashboard() {
     })
     const json = await res.json()
     if (!res.ok) { setError(json.error); setStep('time'); return }
-
     setActiveSessions((prev) => [json.session, ...prev])
     setSelectedTruck(null); setSelectedVenue(null); setVenueSearch(''); setHours(2); setStep('idle')
   }
@@ -84,47 +98,64 @@ export function DemoDashboard() {
 
   const reset = () => { setStep('idle'); setSelectedTruck(null); setSelectedVenue(null); setVenueSearch(''); setError(null) }
 
+  const liveSessions = activeSessions.filter(s => s.status === 'live')
+  const scheduledSessions = activeSessions.filter(s => s.status === 'scheduled')
+
   if (loading) return <div className="text-clay text-sm">Loading...</div>
 
   return (
     <div className="space-y-8">
+
+      {/* Active sessions */}
       <div>
         <div className="flex items-center justify-between mb-3">
-          <h2 className="text-lg font-semibold text-charcoal">Active sessions</h2>
-          {activeSessions.filter(s => s.status === 'live').length > 0 && (
-            <span className="flex items-center gap-1.5 text-xs font-semibold text-sage">
-              <span className="w-1.5 h-1.5 bg-sage rounded-full animate-pulse" />
-              {activeSessions.filter(s => s.status === 'live').length} live now
-            </span>
-          )}
+          <h2 className="text-lg font-semibold text-charcoal">Today's sessions</h2>
+          <div className="flex items-center gap-3">
+            {liveSessions.length > 0 && (
+              <span className="flex items-center gap-1.5 text-xs font-semibold text-sage">
+                <span className="w-1.5 h-1.5 bg-sage rounded-full animate-pulse" />
+                {liveSessions.length} live now
+              </span>
+            )}
+            <button onClick={loadData} className="text-xs text-clay hover:text-charcoal font-medium">
+              ↻ Refresh
+            </button>
+          </div>
         </div>
+
         {activeSessions.length === 0 ? (
           <div className="bg-fern/5 border border-dashed border-clay/30 rounded-xl p-6 text-center text-clay text-sm">
-            No active sessions — go live below to start a demo
+            No active sessions today
           </div>
         ) : (
           <div className="space-y-2">
-            {activeSessions.map((session) => (
-              <div key={session.id} className="flex items-center justify-between bg-cream border border-clay/20 rounded-xl px-4 py-3">
-                <div className="flex items-center gap-3">
-                  <span className={`w-2 h-2 rounded-full flex-shrink-0 ${session.status === 'live' ? 'bg-sage animate-pulse' : 'bg-clay/40'}`} />
-                  <div>
-                    <p className="font-semibold text-charcoal text-sm">{session.truck?.name}</p>
-                    <p className="text-xs text-clay">
-                      {session.venue?.name} · until {new Date(session.ends_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
-                    </p>
-                  </div>
-                </div>
-                <button onClick={() => handleEndSession(session.id)} disabled={endingId === session.id}
-                  className="text-xs font-semibold text-rust hover:text-rust/80 disabled:opacity-50 ml-4 flex-shrink-0">
-                  {endingId === session.id ? 'Ending…' : 'End shift'}
-                </button>
+            {/* Live sessions first */}
+            {liveSessions.length > 0 && (
+              <div className="space-y-2">
+                {liveSessions.map((session) => (
+                  <SessionRow key={session.id} session={session} onEnd={handleEndSession} endingId={endingId} />
+                ))}
               </div>
-            ))}
+            )}
+
+            {/* Scheduled sessions */}
+            {scheduledSessions.length > 0 && (
+              <>
+                {liveSessions.length > 0 && (
+                  <p className="text-xs font-medium text-clay pt-2 pb-1">Scheduled today</p>
+                )}
+                <div className="space-y-2">
+                  {scheduledSessions.map((session) => (
+                    <SessionRow key={session.id} session={session} onEnd={handleEndSession} endingId={endingId} />
+                  ))}
+                </div>
+              </>
+            )}
           </div>
         )}
       </div>
 
+      {/* Go live flow */}
       <div>
         <h2 className="text-lg font-semibold text-charcoal mb-3">Go live on behalf of a truck</h2>
         {error && <div className="mb-4 p-3 bg-rust/10 text-rust rounded-lg text-sm">{error}</div>}
@@ -197,6 +228,43 @@ export function DemoDashboard() {
           <div className="bg-cream border border-clay/20 rounded-xl p-6 text-center text-clay text-sm">Going live…</div>
         )}
       </div>
+    </div>
+  )
+}
+
+function SessionRow({ session, onEnd, endingId }: {
+  session: ActiveSession
+  onEnd: (id: string) => void
+  endingId: string | null
+}) {
+  const isLive = session.status === 'live'
+  const startTime = new Date(session.starts_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+  const endTime = new Date(session.ends_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+  const isDemo = session.note === 'Demo session'
+  const isScheduled = !!session.schedule_id
+
+  return (
+    <div className={`flex items-center justify-between rounded-xl px-4 py-3 border ${isLive ? 'bg-sage/5 border-sage/20' : 'bg-cream border-clay/20'}`}>
+      <div className="flex items-center gap-3">
+        <span className={`w-2 h-2 rounded-full flex-shrink-0 ${isLive ? 'bg-sage animate-pulse' : 'bg-clay/30'}`} />
+        <div>
+          <div className="flex items-center gap-2">
+            <p className="font-semibold text-charcoal text-sm">{session.truck?.name}</p>
+            {isDemo && <span className="text-[10px] font-semibold text-amber bg-amber/10 px-1.5 py-0.5 rounded">demo</span>}
+            {isScheduled && !isDemo && <span className="text-[10px] font-semibold text-sage bg-sage/10 px-1.5 py-0.5 rounded">scheduled</span>}
+          </div>
+          <p className="text-xs text-clay">
+            {session.venue?.name} · {isLive ? `until ${endTime}` : `${startTime} – ${endTime}`}
+          </p>
+        </div>
+      </div>
+      <button
+        onClick={() => onEnd(session.id)}
+        disabled={endingId === session.id}
+        className="text-xs font-semibold text-rust hover:text-rust/80 disabled:opacity-50 ml-4 flex-shrink-0"
+      >
+        {endingId === session.id ? 'Ending…' : 'End'}
+      </button>
     </div>
   )
 }
