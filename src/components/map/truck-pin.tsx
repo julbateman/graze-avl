@@ -71,6 +71,18 @@ export function TruckPin({ session, onClick }: TruckPinProps) {
           boxShadow: isLive ? '0 2px 8px rgba(92,107,74,0.3)' : '0 1px 3px rgba(40,37,32,0.08)',
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+            {isLive && (
+              <span
+                className="animate-pulse"
+                style={{
+                  width: '6px',
+                  height: '6px',
+                  borderRadius: '50%',
+                  background: '#F5F0E8',
+                  flexShrink: 0,
+                }}
+              />
+            )}
             <TruckIcon fill={isLive ? '#F5F0E8' : '#8C8580'} />
             {name}
           </div>
