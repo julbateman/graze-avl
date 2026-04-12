@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import type { Truck, Venue, VenueCategory } from '@/types/database'
+import type { Truck, Venue } from '@/types/database'
+import { VenueForm } from '@/components/admin/venue-form'
 
 type ScheduleModalProps = {
   truck: Truck
@@ -22,7 +23,6 @@ export function ScheduleModal({
 }: ScheduleModalProps) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [locating, setLocating] = useState(false)
 
   const [mode, setMode] = useState<Mode>('live')
   const [selectedVenueId, setSelectedVenueId] = useState<string>('')
@@ -34,88 +34,8 @@ export function ScheduleModal({
 
   // New venue form
   const [showNewVenue, setShowNewVenue] = useState(false)
-  const [newVenueName, setNewVenueName] = useState('')
-  const [newVenueAddress, setNewVenueAddress] = useState('')
-  const [newVenueCategory, setNewVenueCategory] = useState<VenueCategory>('other')
-  const [newVenueLat, setNewVenueLat] = useState('')
-  const [newVenueLng, setNewVenueLng] = useState('')
 
   const endTimeOptions = [2, 3, 4, 6]
-
-  const categories: { value: VenueCategory; label: string }[] = [
-    { value: 'brewery', label: 'Brewery' },
-    { value: 'park', label: 'Park' },
-    { value: 'parking_lot', label: 'Parking lot' },
-    { value: 'event_space', label: 'Event space' },
-    { value: 'other', label: 'Other' },
-  ]
-
-  const handleUseLocation = () => {
-    if (!navigator.geolocation) {
-      setError('Geolocation is not supported by your browser')
-      return
-    }
-
-    setLocating(true)
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setNewVenueLat(position.coords.latitude.toString())
-        setNewVenueLng(position.coords.longitude.toString())
-        setLocating(false)
-      },
-      () => {
-        setError('Unable to get your location')
-        setLocating(false)
-      },
-      { enableHighAccuracy: true }
-    )
-  }
-
-  const handleCreateVenue = async () => {
-    if (!newVenueName.trim()) return
-
-    setLoading(true)
-    setError(null)
-
-    try {
-      const response = await fetch('/api/admin/seed', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          type: 'venue',
-          data: {
-            name: newVenueName,
-            address: newVenueAddress || null,
-            category: newVenueCategory,
-            lat: newVenueLat || null,
-            lng: newVenueLng || null,
-          },
-        }),
-      })
-
-      const result = await response.json()
-
-      if (!response.ok) {
-        setError(result.error || 'Failed to create venue')
-        setLoading(false)
-        return
-      }
-
-      const newVenue = result.data as Venue
-      onVenueCreated(newVenue)
-      setSelectedVenueId(newVenue.id)
-      setShowNewVenue(false)
-      setNewVenueName('')
-      setNewVenueAddress('')
-      setNewVenueCategory('other')
-      setNewVenueLat('')
-      setNewVenueLng('')
-    } catch {
-      setError('Failed to create venue')
-    } finally {
-      setLoading(false)
-    }
-  }
 
   const handleEndTimeSelect = (hours: number) => {
     const end = new Date()
@@ -346,76 +266,14 @@ export function ScheduleModal({
                 </button>
               </div>
             ) : (
-              <div className="p-4 bg-white rounded-lg border border-clay/20 space-y-3">
-                <div className="grid grid-cols-2 gap-3">
-                  <input
-                    type="text"
-                    value={newVenueName}
-                    onChange={(e) => setNewVenueName(e.target.value)}
-                    placeholder="Venue name"
-                    className="px-3 py-2 border border-clay/30 rounded-lg focus:outline-none focus:border-amber"
-                  />
-                  <select
-                    value={newVenueCategory}
-                    onChange={(e) => setNewVenueCategory(e.target.value as VenueCategory)}
-                    className="px-3 py-2 border border-clay/30 rounded-lg focus:outline-none focus:border-amber bg-white"
-                  >
-                    {categories.map((cat) => (
-                      <option key={cat.value} value={cat.value}>
-                        {cat.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <input
-                  type="text"
-                  value={newVenueAddress}
-                  onChange={(e) => setNewVenueAddress(e.target.value)}
-                  placeholder="Address"
-                  className="w-full px-3 py-2 border border-clay/30 rounded-lg focus:outline-none focus:border-amber"
-                />
-                <div className="grid grid-cols-2 gap-3">
-                  <input
-                    type="text"
-                    value={newVenueLat}
-                    onChange={(e) => setNewVenueLat(e.target.value)}
-                    placeholder="Latitude"
-                    className="px-3 py-2 border border-clay/30 rounded-lg focus:outline-none focus:border-amber"
-                  />
-                  <input
-                    type="text"
-                    value={newVenueLng}
-                    onChange={(e) => setNewVenueLng(e.target.value)}
-                    placeholder="Longitude"
-                    className="px-3 py-2 border border-clay/30 rounded-lg focus:outline-none focus:border-amber"
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={handleUseLocation}
-                  disabled={locating}
-                  className="w-full py-2 border border-clay/30 rounded-lg text-clay hover:border-amber hover:text-amber disabled:opacity-50"
-                >
-                  {locating ? 'Getting location...' : newVenueLat ? '✓ Location set' : 'Use my current location'}
-                </button>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowNewVenue(false)}
-                    className="flex-1 py-2 border border-clay/30 rounded-lg text-clay hover:bg-clay/5"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleCreateVenue}
-                    disabled={!newVenueName.trim() || loading}
-                    className="flex-1 py-2 bg-sage text-cream rounded-lg font-semibold hover:bg-sage/90 disabled:opacity-50"
-                  >
-                    Create Venue
-                  </button>
-                </div>
-              </div>
+              <VenueForm
+                onCreated={(newVenue) => {
+                  onVenueCreated(newVenue)
+                  setSelectedVenueId(newVenue.id)
+                  setShowNewVenue(false)
+                }}
+                onCancel={() => setShowNewVenue(false)}
+              />
             )}
           </div>
 

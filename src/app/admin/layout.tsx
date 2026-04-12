@@ -37,9 +37,10 @@ export default async function AdminLayout({
           </Link>
           <nav className="flex items-center gap-4 text-sm">
             <Link href="/admin/demo" className="hover:text-amber">Demo</Link>
+            <Link href="/admin/venues" className="hover:text-amber">Venues</Link>
             <Link href="/admin/schedules" className="hover:text-amber">Schedules</Link>
             <Link href="/admin/claims" className="hover:text-amber">Claims</Link>
-            <Link href="/admin/seed" className="hover:text-amber">Seed Trucks</Link>
+            <Link href="/admin/seed" className="hover:text-amber">Seed</Link>
             <Link href="/" className="text-clay hover:text-cream">
               ← Back to app
             </Link>
