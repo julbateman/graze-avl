@@ -46,14 +46,18 @@ export function ClaimsClient({ claims: initialClaims }: ClaimsClientProps) {
     const claim = claims.find(c => c.id === claimId)
 
     try {
+      console.log('Approving claim:', claimId)
       const response = await fetch(`/api/admin/claims/${claimId}/approve`, {
         method: 'POST',
       })
 
       const data = await response.json()
+      console.log('Approve response:', response.status, data)
 
       if (!response.ok) {
-        setError(data.error || 'Failed to approve claim')
+        const errorMsg = data.error || `Failed to approve claim (${response.status})`
+        console.error('Approve error:', errorMsg)
+        setError(errorMsg)
         setProcessingId(null)
         return
       }
@@ -65,11 +69,11 @@ export function ClaimsClient({ claims: initialClaims }: ClaimsClientProps) {
         claimantEmail: claim?.claimant_email,
       })
 
-      // Remove from list
+      // Remove from list (don't refresh yet - wait for modal dismiss)
       setClaims(claims.filter(c => c.id !== claimId))
-      router.refresh()
-    } catch {
-      setError('Failed to approve claim')
+    } catch (err) {
+      console.error('Approve fetch error:', err)
+      setError('Failed to approve claim - network error')
     } finally {
       setProcessingId(null)
     }
@@ -220,7 +224,10 @@ export function ClaimsClient({ claims: initialClaims }: ClaimsClientProps) {
         <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
           <div
             className="absolute inset-0 bg-charcoal/50"
-            onClick={() => setApproveResult(null)}
+            onClick={() => {
+              setApproveResult(null)
+              router.refresh()
+            }}
           />
 
           <div className="relative bg-cream rounded-2xl w-full max-w-md p-6">
@@ -262,7 +269,10 @@ export function ClaimsClient({ claims: initialClaims }: ClaimsClientProps) {
             )}
 
             <button
-              onClick={() => setApproveResult(null)}
+              onClick={() => {
+                setApproveResult(null)
+                router.refresh()
+              }}
               className="w-full py-2 bg-sage text-cream rounded-lg font-semibold hover:bg-sage/90"
             >
               Done
