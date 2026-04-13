@@ -188,7 +188,7 @@ export function ClaimsClient({ claims: initialClaims }: ClaimsClientProps) {
                   </div>
                 )}
 
-                <p className="mt-2 text-xs text-clay">
+                <p className="mt-2 text-xs text-clay" suppressHydrationWarning>
                   Submitted {formatDate(claim.created_at)}
                 </p>
               </div>
