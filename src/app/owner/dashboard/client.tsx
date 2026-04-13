@@ -7,23 +7,30 @@ import { Wordmark } from '@/components/wordmark'
 import { SignOutButton } from '@/components/signout-button'
 import { TruckForm } from '@/components/owner/truck-form'
 import { GoLiveModal } from '@/components/owner/go-live-modal'
+import { ScheduleSessionModal } from '@/components/owner/schedule-session-modal'
 import { ActiveSession } from '@/components/owner/active-session'
+import { ScheduleManager } from '@/components/owner/schedule-manager'
 import { createClient } from '@/lib/supabase/client'
 import { useToast } from '@/components/toast'
-import type { Truck, TruckSession, Venue, Profile } from '@/types/database'
+import type { Truck, TruckSession, TruckSchedule, Venue, Profile } from '@/types/database'
 
 type SessionWithVenue = TruckSession & { venue: Venue | null }
+type ScheduleWithVenue = TruckSchedule & { venue: Venue | null }
 
 type OwnerDashboardClientProps = {
   profile: Profile
   initialTruck: Truck | null
   initialSession: SessionWithVenue | null
+  initialScheduledSessions: SessionWithVenue[]
+  initialSchedules: ScheduleWithVenue[]
 }
 
 export function OwnerDashboardClient({
   profile,
   initialTruck,
   initialSession,
+  initialScheduledSessions,
+  initialSchedules,
 }: OwnerDashboardClientProps) {
   const router = useRouter()
   const supabase = createClient()
@@ -37,9 +44,14 @@ export function OwnerDashboardClient({
   const [activeSession, setActiveSession] = useState<SessionWithVenue | null>(
     isSessionExpired ? null : initialSession
   )
+  const [scheduledSessions, setScheduledSessions] = useState<SessionWithVenue[]>(
+    initialScheduledSessions
+  )
   const [showTruckForm, setShowTruckForm] = useState(false)
   const [showGoLive, setShowGoLive] = useState(false)
+  const [showScheduleModal, setShowScheduleModal] = useState(false)
   const [endingSession, setEndingSession] = useState(false)
+  const [cancelingSession, setCancelingSession] = useState<string | null>(null)
   const { showToast } = useToast()
 
   // Auto-close expired session on mount
@@ -72,6 +84,61 @@ export function OwnerDashboardClient({
   const handleGoLive = (session: SessionWithVenue) => {
     setActiveSession(session)
     setShowGoLive(false)
+  }
+
+  const handleScheduleSession = (session: SessionWithVenue) => {
+    setScheduledSessions((prev) => [...prev, session].sort(
+      (a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime()
+    ))
+    setShowScheduleModal(false)
+    showToast('Session scheduled!')
+  }
+
+  const handleCancelScheduledSession = async (sessionId: string) => {
+    setCancelingSession(sessionId)
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { error } = await (supabase as any)
+        .from('truck_sessions')
+        .update({ status: 'closed', closed_at: new Date().toISOString() })
+        .eq('id', sessionId)
+
+      if (error) throw error
+
+      setScheduledSessions((prev) => prev.filter((s) => s.id !== sessionId))
+      showToast('Session canceled')
+    } catch (err) {
+      console.error('Error canceling session:', err)
+      showToast('Failed to cancel session', 'error')
+    } finally {
+      setCancelingSession(null)
+    }
+  }
+
+  const handleGoLiveNow = async (session: SessionWithVenue) => {
+    try {
+      const now = new Date().toISOString()
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data, error } = await (supabase as any)
+        .from('truck_sessions')
+        .update({
+          status: 'live',
+          went_live_at: now,
+          starts_at: now,
+        })
+        .eq('id', session.id)
+        .select('*, venue:venues(*)')
+        .single()
+
+      if (error) throw error
+
+      setScheduledSessions((prev) => prev.filter((s) => s.id !== session.id))
+      setActiveSession(data as SessionWithVenue)
+      showToast("You're live!")
+    } catch (err) {
+      console.error('Error going live:', err)
+      showToast('Failed to go live', 'error')
+    }
   }
 
   const handleEndSession = async () => {
@@ -210,14 +277,83 @@ export function OwnerDashboardClient({
                 <p className="text-sm text-clay mb-4">
                   Ready to serve? Let customers know where to find you.
                 </p>
-                <button
-                  onClick={() => setShowGoLive(true)}
-                  className="bg-sage text-cream px-6 py-3 rounded-lg font-semibold hover:bg-sage/90 text-lg"
-                >
-                  Go Live Now
-                </button>
+                <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                  <button
+                    onClick={() => setShowGoLive(true)}
+                    className="bg-sage text-cream px-6 py-3 rounded-lg font-semibold hover:bg-sage/90 text-lg"
+                  >
+                    Go Live Now
+                  </button>
+                  <button
+                    onClick={() => setShowScheduleModal(true)}
+                    className="border-2 border-sage text-sage px-6 py-3 rounded-lg font-semibold hover:bg-sage/10"
+                  >
+                    Schedule for Later
+                  </button>
+                </div>
               </div>
             )}
+
+            {/* Upcoming scheduled sessions */}
+            {scheduledSessions.length > 0 && (
+              <div className="bg-white rounded-xl border border-clay/20 p-4">
+                <h2 className="font-semibold text-charcoal mb-3">Upcoming Sessions</h2>
+                <div className="space-y-2">
+                  {scheduledSessions.map((session) => (
+                    <div
+                      key={session.id}
+                      className="flex items-center justify-between bg-amber/5 rounded-lg px-3 py-2"
+                    >
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-charcoal">
+                          {new Date(session.starts_at).toLocaleDateString([], {
+                            weekday: 'short',
+                            month: 'short',
+                            day: 'numeric',
+                          })}
+                        </p>
+                        <p className="text-xs text-clay">
+                          {new Date(session.starts_at).toLocaleTimeString([], {
+                            hour: 'numeric',
+                            minute: '2-digit',
+                          })} – {new Date(session.ends_at).toLocaleTimeString([], {
+                            hour: 'numeric',
+                            minute: '2-digit',
+                          })}
+                          {session.venue && ` @ ${session.venue.name}`}
+                        </p>
+                      </div>
+                      <div className="flex gap-2 ml-2">
+                        <button
+                          onClick={() => handleGoLiveNow(session)}
+                          className="text-xs text-sage hover:text-sage/80 font-medium"
+                        >
+                          Go Live
+                        </button>
+                        <button
+                          onClick={() => handleCancelScheduledSession(session.id)}
+                          disabled={cancelingSession === session.id}
+                          className="text-xs text-rust hover:text-rust/80 disabled:opacity-50"
+                        >
+                          {cancelingSession === session.id ? '...' : 'Cancel'}
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                {!activeSession && (
+                  <button
+                    onClick={() => setShowScheduleModal(true)}
+                    className="w-full mt-3 py-2 border border-dashed border-clay/30 rounded-lg text-sm text-clay hover:border-amber hover:text-amber"
+                  >
+                    + Schedule another session
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* Weekly Schedule Manager */}
+            <ScheduleManager truck={truck} initialSchedules={initialSchedules} />
           </div>
         )}
       </main>
@@ -228,6 +364,15 @@ export function OwnerDashboardClient({
           truck={truck}
           onSuccess={handleGoLive}
           onClose={() => setShowGoLive(false)}
+        />
+      )}
+
+      {/* Schedule Session Modal */}
+      {showScheduleModal && truck && (
+        <ScheduleSessionModal
+          truck={truck}
+          onSuccess={handleScheduleSession}
+          onClose={() => setShowScheduleModal(false)}
         />
       )}
     </div>

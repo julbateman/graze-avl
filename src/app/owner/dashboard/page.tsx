@@ -1,9 +1,10 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { OwnerDashboardClient } from './client'
-import type { Profile, Truck, TruckSession, Venue } from '@/types/database'
+import type { Profile, Truck, TruckSession, TruckSchedule, Venue } from '@/types/database'
 
 type SessionWithVenue = TruckSession & { venue: Venue | null }
+type ScheduleWithVenue = TruckSchedule & { venue: Venue | null }
 
 export default async function OwnerDashboardPage() {
   const supabase = await createClient()
@@ -38,20 +39,50 @@ export default async function OwnerDashboardPage() {
 
   const truck = truckData as Truck | null
 
-  // Get active session if truck exists
+  // Get active/live session if truck exists
   let activeSession: SessionWithVenue | null = null
+  let scheduledSessions: SessionWithVenue[] = []
+  let schedules: ScheduleWithVenue[] = []
+
   if (truck) {
-    const { data: sessionData } = await supabase
+    // Get live session (currently active)
+    const { data: liveSessionData } = await supabase
       .from('truck_sessions')
       .select('*, venue:venues(*)')
       .eq('truck_id', truck.id)
-      .in('status', ['live', 'scheduled'])
+      .eq('status', 'live')
       .order('created_at', { ascending: false })
       .limit(1)
       .single()
 
-    if (sessionData) {
-      activeSession = sessionData as SessionWithVenue
+    if (liveSessionData) {
+      activeSession = liveSessionData as SessionWithVenue
+    }
+
+    // Get upcoming scheduled sessions
+    const { data: scheduledData } = await supabase
+      .from('truck_sessions')
+      .select('*, venue:venues(*)')
+      .eq('truck_id', truck.id)
+      .eq('status', 'scheduled')
+      .gte('starts_at', new Date().toISOString())
+      .order('starts_at', { ascending: true })
+      .limit(10)
+
+    if (scheduledData) {
+      scheduledSessions = scheduledData as SessionWithVenue[]
+    }
+
+    // Get recurring schedules
+    const { data: scheduleData } = await supabase
+      .from('truck_schedules')
+      .select('*, venue:venues(*)')
+      .eq('truck_id', truck.id)
+      .eq('is_active', true)
+      .order('day_of_week', { ascending: true })
+
+    if (scheduleData) {
+      schedules = scheduleData as ScheduleWithVenue[]
     }
   }
 
@@ -60,6 +91,8 @@ export default async function OwnerDashboardPage() {
       profile={profile}
       initialTruck={truck}
       initialSession={activeSession}
+      initialScheduledSessions={scheduledSessions}
+      initialSchedules={schedules}
     />
   )
 }
