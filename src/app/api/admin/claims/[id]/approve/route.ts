@@ -87,9 +87,11 @@ export async function POST(
     }
 
     // The link data contains the hashed token, we need to construct the full URL
+    console.log('Link data properties:', JSON.stringify(linkData.properties))
     const magicLink = linkData.properties.hashed_token
       ? `${appUrl}/auth/callback?token_hash=${linkData.properties.hashed_token}&type=magiclink&claim_id=${claimId}&truck_id=${claim.truck_id}`
       : linkData.properties.action_link
+    console.log('Generated magic link:', magicLink)
 
     // Update claim status
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -117,11 +119,14 @@ export async function POST(
       console.log('Attempting to send approval email to:', claim.claimant_email)
 
       // Render React component to HTML
+      console.log('Rendering email with magicLink:', magicLink)
       const emailHtml = await render(ClaimApprovedEmail({
         claimantName: claim.claimant_name,
         truckName: claim.truck?.name || 'your truck',
         magicLink: magicLink || '',
       }))
+      console.log('Email HTML contains href:', emailHtml.includes('href='))
+      console.log('Email HTML snippet:', emailHtml.substring(0, 500))
 
       const emailResult = await resend.emails.send({
         from: FROM_EMAIL,
