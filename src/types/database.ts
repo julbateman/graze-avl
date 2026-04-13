@@ -49,7 +49,7 @@ export interface Database {
           description: string | null
           cuisine_type: string | null
           photo_url: string | null
-          instagram_url: string | null
+          website_url: string | null
           is_active: boolean
           recommend_count: number
           claimed: boolean
@@ -63,7 +63,7 @@ export interface Database {
           description?: string | null
           cuisine_type?: string | null
           photo_url?: string | null
-          instagram_url?: string | null
+          website_url?: string | null
           is_active?: boolean
           recommend_count?: number
           claimed?: boolean
@@ -77,7 +77,7 @@ export interface Database {
           description?: string | null
           cuisine_type?: string | null
           photo_url?: string | null
-          instagram_url?: string | null
+          website_url?: string | null
           is_active?: boolean
           recommend_count?: number
           claimed?: boolean

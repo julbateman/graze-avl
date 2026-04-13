@@ -22,7 +22,7 @@ export function TruckForm({ truck, onSuccess, onCancel }: TruckFormProps) {
   const [name, setName] = useState(truck?.name || '')
   const [cuisineType, setCuisineType] = useState(truck?.cuisine_type || '')
   const [description, setDescription] = useState(truck?.description || '')
-  const [instagramUrl, setInstagramUrl] = useState(truck?.instagram_url || '')
+  const [websiteUrl, setWebsiteUrl] = useState(truck?.website_url || '')
 
   // Photo state
   const [photoFile, setPhotoFile] = useState<File | null>(null)
@@ -121,7 +121,7 @@ export function TruckForm({ truck, onSuccess, onCancel }: TruckFormProps) {
             name,
             cuisine_type: cuisineType || null,
             description: description || null,
-            instagram_url: instagramUrl || null,
+            website_url: websiteUrl || null,
             photo_url: photoUrl,
           })
           .eq('id', truck.id)
@@ -144,7 +144,7 @@ export function TruckForm({ truck, onSuccess, onCancel }: TruckFormProps) {
             name,
             cuisine_type: cuisineType || null,
             description: description || null,
-            instagram_url: instagramUrl || null,
+            website_url: websiteUrl || null,
           })
           .select()
           .single()
@@ -288,14 +288,14 @@ export function TruckForm({ truck, onSuccess, onCancel }: TruckFormProps) {
 
         <div>
           <label className="block text-sm font-medium text-charcoal mb-1">
-            Instagram URL
+            Website or Social Link
           </label>
           <input
             type="url"
-            value={instagramUrl}
-            onChange={(e) => setInstagramUrl(e.target.value)}
+            value={websiteUrl}
+            onChange={(e) => setWebsiteUrl(e.target.value)}
             className="w-full px-3 py-2 border border-clay/30 rounded-lg focus:outline-none focus:border-amber"
-            placeholder="https://instagram.com/yourtruck"
+            placeholder="https://yourwebsite.com or social link"
           />
         </div>
       </div>

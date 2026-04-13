@@ -29,7 +29,7 @@ export async function POST(request: Request) {
 
     if (type === 'truck') {
       // Create a seeded truck
-      const { name, cuisine_type, description, photo_url, instagram_url } = data
+      const { name, cuisine_type, description, photo_url, website_url } = data
 
       if (!name) {
         return NextResponse.json({ error: 'Name is required' }, { status: 400 })
@@ -44,7 +44,7 @@ export async function POST(request: Request) {
           cuisine_type: cuisine_type || null,
           description: description || null,
           photo_url: photo_url || null,
-          instagram_url: instagram_url || null,
+          website_url: website_url || null,
           claimed: false,
           seeded_by: 'admin',
           is_active: true,

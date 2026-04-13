@@ -24,7 +24,7 @@ export function SeedClient({ venues: initialVenues, unclaimedTrucks }: SeedClien
   const [cuisineType, setCuisineType] = useState('')
   const [description, setDescription] = useState('')
   const [photoUrl, setPhotoUrl] = useState('')
-  const [instagramUrl, setInstagramUrl] = useState('')
+  const [websiteUrl, setWebsiteUrl] = useState('')
   const [selectedVenueId, setSelectedVenueId] = useState<string>('')
   const [venues, setVenues] = useState(initialVenues)
 
@@ -48,7 +48,7 @@ export function SeedClient({ venues: initialVenues, unclaimedTrucks }: SeedClien
             cuisine_type: cuisineType || null,
             description: description || null,
             photo_url: photoUrl || null,
-            instagram_url: instagramUrl || null,
+            website_url: websiteUrl || null,
           },
         }),
       })
@@ -68,7 +68,7 @@ export function SeedClient({ venues: initialVenues, unclaimedTrucks }: SeedClien
       setCuisineType('')
       setDescription('')
       setPhotoUrl('')
-      setInstagramUrl('')
+      setWebsiteUrl('')
       setSelectedVenueId('')
 
       // Refresh the page to show the new truck
@@ -147,14 +147,14 @@ export function SeedClient({ venues: initialVenues, unclaimedTrucks }: SeedClien
 
             <div>
               <label className="block text-sm font-medium text-charcoal mb-1">
-                Instagram URL
+                Website / Social URL
               </label>
               <input
                 type="url"
-                value={instagramUrl}
-                onChange={(e) => setInstagramUrl(e.target.value)}
+                value={websiteUrl}
+                onChange={(e) => setWebsiteUrl(e.target.value)}
                 className="w-full px-3 py-2 border border-clay/30 rounded-lg focus:outline-none focus:border-amber"
-                placeholder="https://instagram.com/..."
+                placeholder="https://..."
               />
             </div>
           </div>

@@ -434,15 +434,15 @@ export function TruckDrawer({
             </div>
           )}
 
-          {/* Instagram link */}
-          {truck.instagram_url && (
+          {/* Website/social link */}
+          {truck.website_url && (
             <a
-              href={truck.instagram_url}
+              href={truck.website_url}
               target="_blank"
               rel="noopener noreferrer"
               className="mt-4 inline-flex items-center gap-1 text-sm text-amber hover:text-amber/80"
             >
-              View on Instagram →
+              Visit Website →
             </a>
           )}
 
