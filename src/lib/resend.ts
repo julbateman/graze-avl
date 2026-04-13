@@ -7,12 +7,12 @@ function getResend(): Resend {
   if (!_resend) {
     if (!process.env.RESEND_API_KEY) {
       console.warn('RESEND_API_KEY is not set. Emails will not be sent.')
-      // Return a mock Resend instance for build time
+      // Return a mock Resend instance that reports failure
       return {
         emails: {
           send: async () => {
-            console.warn('Email not sent: RESEND_API_KEY is not configured')
-            return { data: null, error: null }
+            console.error('Email not sent: RESEND_API_KEY is not configured')
+            return { data: null, error: { message: 'RESEND_API_KEY is not configured', name: 'missing_api_key' } }
           },
         },
       } as unknown as Resend

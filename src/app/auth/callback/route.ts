@@ -51,15 +51,31 @@ export async function GET(request: Request) {
         .eq('id', user.id)
         .single() as { data: ProfileRole | null }
 
-      if (profile && profile.role !== 'truck_owner') {
-        await adminSupabase
+      if (!profile) {
+        // Profile doesn't exist - create it (trigger may have failed)
+        const displayName = user.user_metadata?.display_name || null
+        const { error: createError } = await adminSupabase
+          .from('profiles')
+          .insert({
+            id: user.id,
+            role: 'truck_owner',
+            display_name: displayName,
+          })
+        if (createError) {
+          console.error('Error creating profile:', createError)
+        }
+      } else if (profile.role !== 'truck_owner') {
+        const { error: updateError } = await adminSupabase
           .from('profiles')
           .update({ role: 'truck_owner' })
           .eq('id', user.id)
+        if (updateError) {
+          console.error('Error updating profile role:', updateError)
+        }
       }
 
       // Update the truck to be owned by this user
-      await adminSupabase
+      const { error: truckError, data: updatedTruck } = await adminSupabase
         .from('trucks')
         .update({
           owner_id: user.id,
@@ -67,6 +83,12 @@ export async function GET(request: Request) {
         })
         .eq('id', truckId)
         .eq('claimed', false) // Only update if not already claimed
+        .select()
+        .single()
+
+      if (truckError || !updatedTruck) {
+        console.error('Error claiming truck:', truckError || 'Truck may already be claimed')
+      }
 
       // Redirect to owner dashboard
       const forwardedHost = request.headers.get('x-forwarded-host')

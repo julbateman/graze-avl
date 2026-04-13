@@ -20,6 +20,15 @@ type ClaimsClientProps = {
   claims: ClaimWithTruck[]
 }
 
+type ApproveResult = {
+  success: boolean
+  emailSent: boolean
+  emailError?: string
+  magicLink?: string
+  truckName?: string
+  claimantEmail?: string
+}
+
 export function ClaimsClient({ claims: initialClaims }: ClaimsClientProps) {
   const router = useRouter()
   const [claims, setClaims] = useState(initialClaims)
@@ -27,10 +36,14 @@ export function ClaimsClient({ claims: initialClaims }: ClaimsClientProps) {
   const [showDenyModal, setShowDenyModal] = useState<string | null>(null)
   const [denyNote, setDenyNote] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [approveResult, setApproveResult] = useState<ApproveResult | null>(null)
 
   const handleApprove = async (claimId: string) => {
     setProcessingId(claimId)
     setError(null)
+    setApproveResult(null)
+
+    const claim = claims.find(c => c.id === claimId)
 
     try {
       const response = await fetch(`/api/admin/claims/${claimId}/approve`, {
@@ -44,6 +57,13 @@ export function ClaimsClient({ claims: initialClaims }: ClaimsClientProps) {
         setProcessingId(null)
         return
       }
+
+      // Show result with email status
+      setApproveResult({
+        ...data,
+        truckName: claim?.truck?.name,
+        claimantEmail: claim?.claimant_email,
+      })
 
       // Remove from list
       setClaims(claims.filter(c => c.id !== claimId))
@@ -194,6 +214,62 @@ export function ClaimsClient({ claims: initialClaims }: ClaimsClientProps) {
           </div>
         ))}
       </div>
+
+      {/* Approve result modal */}
+      {approveResult && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
+          <div
+            className="absolute inset-0 bg-charcoal/50"
+            onClick={() => setApproveResult(null)}
+          />
+
+          <div className="relative bg-cream rounded-2xl w-full max-w-md p-6">
+            <h2 className="text-lg font-semibold text-charcoal mb-2">
+              Claim Approved
+            </h2>
+            <p className="text-sm text-clay mb-4">
+              {approveResult.truckName} has been approved for {approveResult.claimantEmail}
+            </p>
+
+            {approveResult.emailSent ? (
+              <div className="p-3 bg-sage/10 text-sage rounded-lg text-sm mb-4">
+                Email sent successfully! The claimant will receive a magic link to complete their account setup.
+              </div>
+            ) : (
+              <div className="space-y-3 mb-4">
+                <div className="p-3 bg-rust/10 text-rust rounded-lg text-sm">
+                  Email failed to send{approveResult.emailError ? `: ${approveResult.emailError}` : ''}
+                </div>
+                {approveResult.magicLink && (
+                  <div>
+                    <p className="text-sm text-charcoal font-medium mb-1">
+                      Copy this link to send manually:
+                    </p>
+                    <div className="p-2 bg-white border border-clay/20 rounded text-xs break-all font-mono text-clay">
+                      {approveResult.magicLink}
+                    </div>
+                    <button
+                      onClick={() => {
+                        navigator.clipboard.writeText(approveResult.magicLink || '')
+                      }}
+                      className="mt-2 text-sm text-amber hover:underline"
+                    >
+                      Copy to clipboard
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <button
+              onClick={() => setApproveResult(null)}
+              className="w-full py-2 bg-sage text-cream rounded-lg font-semibold hover:bg-sage/90"
+            >
+              Done
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Deny modal */}
       {showDenyModal && (

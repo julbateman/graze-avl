@@ -110,8 +110,11 @@ export async function POST(
     }
 
     // Send approval email
+    let emailSent = false
+    let emailError: string | null = null
     try {
-      await resend.emails.send({
+      console.log('Attempting to send approval email to:', claim.claimant_email)
+      const emailResult = await resend.emails.send({
         from: FROM_EMAIL,
         to: claim.claimant_email,
         subject: getClaimApprovedSubject(),
@@ -121,12 +124,30 @@ export async function POST(
           magicLink: magicLink || '',
         }),
       })
-    } catch (emailError) {
-      console.error('Error sending approval email:', emailError)
-      // Don't fail the request if email fails
+      console.log('Resend response:', JSON.stringify(emailResult))
+      emailSent = !emailResult.error && emailResult.data !== null
+      if (emailResult.error) {
+        emailError = JSON.stringify(emailResult.error)
+        console.error('Resend error:', emailResult.error)
+      } else if (!emailResult.data) {
+        emailError = 'No data returned from Resend - API key may not be configured'
+        console.error('Resend returned no data - likely missing API key')
+      } else {
+        console.log('Email sent successfully, id:', emailResult.data.id)
+      }
+    } catch (err) {
+      emailError = err instanceof Error ? err.message : 'Unknown error'
+      console.error('Error sending approval email:', err)
     }
 
-    return NextResponse.json({ success: true })
+    // Return detailed status so admin knows what happened
+    return NextResponse.json({
+      success: true,
+      emailSent,
+      emailError,
+      // Include magic link so admin can manually send if email failed
+      magicLink: !emailSent ? magicLink : undefined,
+    })
   } catch (error) {
     console.error('Approve claim error:', error)
     return NextResponse.json(
