@@ -57,7 +57,12 @@ export default async function HomePage() {
               >
                 Favorites
               </Link>
-              <SignOutButton className="text-sm font-semibold text-clay hover:text-charcoal" />
+              <Link
+                href="/profile"
+                className="text-sm font-semibold text-clay hover:text-charcoal"
+              >
+                Profile
+              </Link>
             </>
           ) : (
             <>
