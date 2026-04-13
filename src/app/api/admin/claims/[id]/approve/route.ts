@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { resend, FROM_EMAIL } from '@/lib/resend'
 import { ClaimApprovedEmail, getClaimApprovedSubject } from '@/lib/emails/claim-approved'
+import { render } from '@react-email/render'
 import type { Database } from '@/types/database'
 
 export async function POST(
@@ -114,15 +115,19 @@ export async function POST(
     let emailError: string | null = null
     try {
       console.log('Attempting to send approval email to:', claim.claimant_email)
+
+      // Render React component to HTML
+      const emailHtml = await render(ClaimApprovedEmail({
+        claimantName: claim.claimant_name,
+        truckName: claim.truck?.name || 'your truck',
+        magicLink: magicLink || '',
+      }))
+
       const emailResult = await resend.emails.send({
         from: FROM_EMAIL,
         to: claim.claimant_email,
         subject: getClaimApprovedSubject(),
-        react: ClaimApprovedEmail({
-          claimantName: claim.claimant_name,
-          truckName: claim.truck?.name || 'your truck',
-          magicLink: magicLink || '',
-        }),
+        html: emailHtml,
       })
       console.log('Resend response:', JSON.stringify(emailResult))
       emailSent = !emailResult.error && emailResult.data !== null
