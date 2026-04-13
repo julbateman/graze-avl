@@ -16,6 +16,7 @@ type TruckFormProps = {
 export function TruckForm({ truck, onSuccess, onCancel }: TruckFormProps) {
   const supabase = createClient()
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const menuFileInputRef = useRef<HTMLInputElement>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -28,6 +29,15 @@ export function TruckForm({ truck, onSuccess, onCancel }: TruckFormProps) {
   const [photoFile, setPhotoFile] = useState<File | null>(null)
   const [photoPreview, setPhotoPreview] = useState<string | null>(truck?.photo_url || null)
   const [uploadingPhoto, setUploadingPhoto] = useState(false)
+
+  // Menu state
+  const [menuMode, setMenuMode] = useState<'link' | 'image'>(
+    truck?.menu_image_url ? 'image' : 'link'
+  )
+  const [menuUrl, setMenuUrl] = useState(truck?.menu_url || '')
+  const [menuFile, setMenuFile] = useState<File | null>(null)
+  const [menuPreview, setMenuPreview] = useState<string | null>(truck?.menu_image_url || null)
+  const [uploadingMenu, setUploadingMenu] = useState(false)
 
   const handleFileSelect = (file: File) => {
     // Validate type
@@ -88,7 +98,59 @@ export function TruckForm({ truck, onSuccess, onCancel }: TruckFormProps) {
     }
 
     setUploadingPhoto(false)
-    return result.photoUrl
+    return result.url
+  }
+
+  // Menu file handling
+  const handleMenuFileSelect = (file: File) => {
+    if (!ACCEPTED_TYPES.includes(file.type)) {
+      setError('Please upload a JPG, PNG, or WebP image')
+      return
+    }
+    if (file.size > MAX_SIZE) {
+      setError('Image must be less than 5MB')
+      return
+    }
+    setError(null)
+    setMenuFile(file)
+    const reader = new FileReader()
+    reader.onloadend = () => setMenuPreview(reader.result as string)
+    reader.readAsDataURL(file)
+  }
+
+  const handleMenuDrop = (e: React.DragEvent) => {
+    e.preventDefault()
+    const file = e.dataTransfer.files[0]
+    if (file) handleMenuFileSelect(file)
+  }
+
+  const handleMenuFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (file) handleMenuFileSelect(file)
+  }
+
+  const uploadMenu = async (truckId: string): Promise<string | null> => {
+    if (!menuFile) return truck?.menu_image_url || null
+    setUploadingMenu(true)
+
+    const formData = new FormData()
+    formData.append('file', menuFile)
+    formData.append('truckId', truckId)
+    formData.append('type', 'menu')
+
+    const response = await fetch('/api/upload-truck-photo', {
+      method: 'POST',
+      body: formData,
+    })
+
+    const result = await response.json()
+    if (!response.ok) {
+      setUploadingMenu(false)
+      throw new Error(result.error || 'Failed to upload menu')
+    }
+
+    setUploadingMenu(false)
+    return result.url
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -114,6 +176,12 @@ export function TruckForm({ truck, onSuccess, onCancel }: TruckFormProps) {
           photoUrl = await uploadPhoto(truck.id)
         }
 
+        // Upload menu if there's a new one
+        let menuImageUrl = truck.menu_image_url
+        if (menuFile && menuMode === 'image') {
+          menuImageUrl = await uploadMenu(truck.id)
+        }
+
         // Update existing truck
         const { data, error: updateError } = await client
           .from('trucks')
@@ -123,6 +191,8 @@ export function TruckForm({ truck, onSuccess, onCancel }: TruckFormProps) {
             description: description || null,
             website_url: websiteUrl || null,
             photo_url: photoUrl,
+            menu_url: menuMode === 'link' ? (menuUrl || null) : null,
+            menu_image_url: menuMode === 'image' ? menuImageUrl : null,
           })
           .eq('id', truck.id)
           .select()
@@ -136,7 +206,7 @@ export function TruckForm({ truck, onSuccess, onCancel }: TruckFormProps) {
 
         onSuccess(data as Truck)
       } else {
-        // Create new truck first (need ID for photo path)
+        // Create new truck first (need ID for photo/menu paths)
         const { data: newTruck, error: insertError } = await client
           .from('trucks')
           .insert({
@@ -145,6 +215,7 @@ export function TruckForm({ truck, onSuccess, onCancel }: TruckFormProps) {
             cuisine_type: cuisineType || null,
             description: description || null,
             website_url: websiteUrl || null,
+            menu_url: menuMode === 'link' ? (menuUrl || null) : null,
           })
           .select()
           .single()
@@ -155,20 +226,27 @@ export function TruckForm({ truck, onSuccess, onCancel }: TruckFormProps) {
           return
         }
 
-        // Upload photo if selected
-        if (photoFile) {
-          const photoUrl = await uploadPhoto(newTruck.id)
+        // Upload photo and/or menu if selected
+        const updates: Record<string, string | null> = {}
 
-          // Update truck with photo URL
-          const { data: updatedTruck, error: photoUpdateError } = await client
+        if (photoFile) {
+          updates.photo_url = await uploadPhoto(newTruck.id)
+        }
+
+        if (menuFile && menuMode === 'image') {
+          updates.menu_image_url = await uploadMenu(newTruck.id)
+        }
+
+        if (Object.keys(updates).length > 0) {
+          const { data: updatedTruck, error: updateError } = await client
             .from('trucks')
-            .update({ photo_url: photoUrl })
+            .update(updates)
             .eq('id', newTruck.id)
             .select()
             .single()
 
-          if (photoUpdateError) {
-            console.error('Failed to update photo URL:', photoUpdateError)
+          if (updateError) {
+            console.error('Failed to update truck:', updateError)
           }
 
           onSuccess((updatedTruck || newTruck) as Truck)
@@ -297,6 +375,94 @@ export function TruckForm({ truck, onSuccess, onCancel }: TruckFormProps) {
             className="w-full px-3 py-2 border border-clay/30 rounded-lg focus:outline-none focus:border-amber"
             placeholder="https://yourwebsite.com or social link"
           />
+        </div>
+
+        {/* Menu Section */}
+        <div>
+          <label className="block text-sm font-medium text-charcoal mb-1">
+            Menu (optional)
+          </label>
+
+          {/* Toggle between link and upload */}
+          <div className="flex gap-2 mb-2">
+            <button
+              type="button"
+              onClick={() => setMenuMode('link')}
+              className={`flex-1 py-1.5 text-sm font-medium rounded-lg border transition-colors ${
+                menuMode === 'link'
+                  ? 'bg-amber text-cream border-amber'
+                  : 'bg-white text-clay border-clay/30 hover:border-amber'
+              }`}
+            >
+              Link
+            </button>
+            <button
+              type="button"
+              onClick={() => setMenuMode('image')}
+              className={`flex-1 py-1.5 text-sm font-medium rounded-lg border transition-colors ${
+                menuMode === 'image'
+                  ? 'bg-amber text-cream border-amber'
+                  : 'bg-white text-clay border-clay/30 hover:border-amber'
+              }`}
+            >
+              Upload Image
+            </button>
+          </div>
+
+          {menuMode === 'link' ? (
+            <input
+              type="url"
+              value={menuUrl}
+              onChange={(e) => setMenuUrl(e.target.value)}
+              className="w-full px-3 py-2 border border-clay/30 rounded-lg focus:outline-none focus:border-amber"
+              placeholder="https://your-menu-link.com"
+            />
+          ) : (
+            <div
+              onClick={() => menuFileInputRef.current?.click()}
+              onDrop={handleMenuDrop}
+              onDragOver={(e) => e.preventDefault()}
+              className="relative cursor-pointer border-2 border-dashed border-clay/30 rounded-lg p-4 hover:border-amber transition-colors"
+            >
+              {menuPreview ? (
+                <div className="flex items-center gap-4">
+                  <img
+                    src={menuPreview}
+                    alt="Menu preview"
+                    className="w-20 h-20 object-cover rounded-lg"
+                  />
+                  <div className="flex-1">
+                    <p className="text-sm font-medium text-charcoal">
+                      {menuFile ? menuFile.name : 'Current menu'}
+                    </p>
+                    <p className="text-xs text-clay mt-1">
+                      Click or drag to replace
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <div className="text-center py-2">
+                  <div className="text-2xl mb-1">📋</div>
+                  <p className="text-sm text-charcoal font-medium">
+                    Click or drag to upload menu
+                  </p>
+                  <p className="text-xs text-clay mt-1">
+                    JPG, PNG, or WebP up to 5MB
+                  </p>
+                </div>
+              )}
+              <input
+                ref={menuFileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={handleMenuFileChange}
+                className="hidden"
+              />
+            </div>
+          )}
+          {uploadingMenu && (
+            <p className="text-xs text-amber mt-1">Uploading menu...</p>
+          )}
         </div>
       </div>
 

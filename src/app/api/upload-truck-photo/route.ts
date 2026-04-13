@@ -16,9 +16,14 @@ export async function POST(request: Request) {
     const formData = await request.formData()
     const file = formData.get('file') as File
     const truckId = formData.get('truckId') as string
+    const uploadType = (formData.get('type') as string) || 'photo' // 'photo' or 'menu'
 
     if (!file || !truckId) {
       return NextResponse.json({ error: 'Missing file or truckId' }, { status: 400 })
+    }
+
+    if (!['photo', 'menu'].includes(uploadType)) {
+      return NextResponse.json({ error: 'Invalid upload type' }, { status: 400 })
     }
 
     // Verify user owns this truck
@@ -47,7 +52,8 @@ export async function POST(request: Request) {
     // Upload using admin client (bypasses RLS)
     const adminSupabase = createAdminClient()
     const fileExt = file.name.split('.').pop()
-    const filePath = `${truckId}/photo.${fileExt}`
+    const fileName = uploadType === 'menu' ? 'menu' : 'photo'
+    const filePath = `${truckId}/${fileName}.${fileExt}`
 
     // Convert File to ArrayBuffer then to Buffer
     const arrayBuffer = await file.arrayBuffer()
@@ -70,11 +76,12 @@ export async function POST(request: Request) {
       .from('truck-photos')
       .getPublicUrl(filePath)
 
-    // Update truck with photo URL
+    // Update truck with URL
+    const updateField = uploadType === 'menu' ? 'menu_image_url' : 'photo_url'
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { error: updateError } = await (adminSupabase as any)
       .from('trucks')
-      .update({ photo_url: publicUrl })
+      .update({ [updateField]: publicUrl })
       .eq('id', truckId)
 
     if (updateError) {
@@ -82,7 +89,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Failed to update truck' }, { status: 500 })
     }
 
-    return NextResponse.json({ success: true, photoUrl: publicUrl })
+    return NextResponse.json({ success: true, url: publicUrl, type: uploadType })
   } catch (error) {
     console.error('Upload route error:', error)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })

@@ -446,6 +446,18 @@ export function TruckDrawer({
             </a>
           )}
 
+          {/* Menu link */}
+          {(truck.menu_url || truck.menu_image_url) && (
+            <a
+              href={truck.menu_url || truck.menu_image_url || ''}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-2 inline-flex items-center gap-1 text-sm text-amber hover:text-amber/80"
+            >
+              View Menu →
+            </a>
+          )}
+
           {/* Claim link - only show for unclaimed trucks */}
           {truck.claimed === false && (
             <div className="mt-6 pt-4 border-t border-clay/20">
