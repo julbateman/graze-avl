@@ -69,30 +69,26 @@ export function TruckForm({ truck, onSuccess, onCancel }: TruckFormProps) {
 
     setUploadingPhoto(true)
 
-    // Upload to Supabase Storage
-    const fileExt = photoFile.name.split('.').pop()
-    const filePath = `${truckId}/photo.${fileExt}`
+    // Upload via API route (bypasses storage RLS)
+    const formData = new FormData()
+    formData.append('file', photoFile)
+    formData.append('truckId', truckId)
 
-    const { error: uploadError } = await supabase.storage
-      .from('truck-photos')
-      .upload(filePath, photoFile, {
-        upsert: true,
-        contentType: photoFile.type,
-      })
+    const response = await fetch('/api/upload-truck-photo', {
+      method: 'POST',
+      body: formData,
+    })
 
-    if (uploadError) {
-      console.error('Upload error:', uploadError)
+    const result = await response.json()
+
+    if (!response.ok) {
+      console.error('Upload error:', result.error)
       setUploadingPhoto(false)
-      throw new Error('Failed to upload photo')
+      throw new Error(result.error || 'Failed to upload photo')
     }
 
-    // Get public URL
-    const { data: { publicUrl } } = supabase.storage
-      .from('truck-photos')
-      .getPublicUrl(filePath)
-
     setUploadingPhoto(false)
-    return publicUrl
+    return result.photoUrl
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
