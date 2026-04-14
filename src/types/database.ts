@@ -22,6 +22,7 @@ export interface Database {
           display_name: string | null
           avatar_url: string | null
           is_admin: boolean
+          email_verified: boolean
           created_at: string
         }
         Insert: {
@@ -30,6 +31,7 @@ export interface Database {
           display_name?: string | null
           avatar_url?: string | null
           is_admin?: boolean
+          email_verified?: boolean
           created_at?: string
         }
         Update: {
@@ -38,6 +40,7 @@ export interface Database {
           display_name?: string | null
           avatar_url?: string | null
           is_admin?: boolean
+          email_verified?: boolean
           created_at?: string
         }
       }

@@ -52,7 +52,19 @@ export function OwnerDashboardClient({
   const [showScheduleModal, setShowScheduleModal] = useState(false)
   const [endingSession, setEndingSession] = useState(false)
   const [cancelingSession, setCancelingSession] = useState<string | null>(null)
+  const [resendingVerification, setResendingVerification] = useState(false)
   const { showToast } = useToast()
+
+  const handleResendVerification = async () => {
+    setResendingVerification(true)
+    const res = await fetch('/api/auth/send-verification', { method: 'POST' })
+    setResendingVerification(false)
+    if (res.ok) {
+      showToast('Verification email sent!')
+    } else {
+      showToast('Failed to send email. Please try again.', 'error')
+    }
+  }
 
   // Auto-close expired session on mount
   useEffect(() => {
@@ -182,6 +194,29 @@ export function OwnerDashboardClient({
           <SignOutButton className="text-sm font-semibold text-clay hover:text-charcoal" />
         </nav>
       </header>
+
+      {/* Verification Banner */}
+      {!profile.email_verified && (
+        <div className="bg-amber/10 border-b border-amber/30 px-4 py-3">
+          <div className="max-w-lg mx-auto flex items-center justify-between gap-4">
+            <div className="flex-1">
+              <p className="text-sm font-medium text-charcoal">
+                Please verify your email
+              </p>
+              <p className="text-xs text-clay">
+                Check your inbox for a verification link to access all features.
+              </p>
+            </div>
+            <button
+              onClick={handleResendVerification}
+              disabled={resendingVerification}
+              className="text-sm font-semibold text-amber hover:text-amber/80 disabled:opacity-50 whitespace-nowrap"
+            >
+              {resendingVerification ? 'Sending...' : 'Resend'}
+            </button>
+          </div>
+        </div>
+      )}
 
       <main className="max-w-lg mx-auto px-4 py-6">
         <h1 className="text-2xl font-semibold text-charcoal mb-6">

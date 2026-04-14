@@ -20,17 +20,13 @@ export default function SignupPage() {
   const router = useRouter()
   const supabase = createClient()
 
-  const handleResendEmail = async () => {
+  const handleResendVerification = async () => {
     setResending(true)
-    const { error } = await supabase.auth.resend({
-      type: 'signup',
-      email,
-      options: {
-        emailRedirectTo: `${window.location.origin}/auth/callback`,
-      },
+    const res = await fetch('/api/auth/send-verification', {
+      method: 'POST',
     })
     setResending(false)
-    if (!error) {
+    if (res.ok) {
       setResent(true)
     }
   }
@@ -40,7 +36,8 @@ export default function SignupPage() {
     setLoading(true)
     setError(null)
 
-    const { error } = await supabase.auth.signUp({
+    // Sign up without email confirmation (we handle it ourselves for owners)
+    const { data, error: signUpError } = await supabase.auth.signUp({
       email,
       password,
       options: {
@@ -48,14 +45,52 @@ export default function SignupPage() {
           role,
           display_name: displayName,
         },
-        emailRedirectTo: `${window.location.origin}/auth/callback`,
+        // Don't use Supabase email confirmation
       },
     })
 
-    if (error) {
-      setError(error.message)
+    if (signUpError) {
+      setError(signUpError.message)
       setLoading(false)
-    } else {
+      return
+    }
+
+    // For customers, sign them in and redirect
+    if (role === 'customer') {
+      // Sign in immediately
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      })
+
+      if (signInError) {
+        setError(signInError.message)
+        setLoading(false)
+        return
+      }
+
+      router.push('/')
+      router.refresh()
+      return
+    }
+
+    // For truck_owner/venue, send verification email via Resend
+    if (data.user && (role === 'truck_owner' || role === 'venue')) {
+      // Sign in first so we have a session
+      await supabase.auth.signInWithPassword({
+        email,
+        password,
+      })
+
+      // Send verification email
+      const verifyRes = await fetch('/api/auth/send-verification', {
+        method: 'POST',
+      })
+
+      if (!verifyRes.ok) {
+        console.error('Failed to send verification email')
+      }
+
       setSuccess(true)
     }
   }
@@ -70,15 +105,15 @@ export default function SignupPage() {
               Check your email
             </h2>
             <p className="mt-2 text-sm text-clay">
-              We sent a confirmation link to <strong>{email}</strong>. Click the
-              link to activate your account.
+              We sent a verification link to <strong>{email}</strong>. Click the
+              link to verify your account and access your dashboard.
             </p>
             <div className="mt-4 pt-4 border-t border-sage/30">
               {resent ? (
                 <p className="text-sm text-sage font-medium">Email resent!</p>
               ) : (
                 <button
-                  onClick={handleResendEmail}
+                  onClick={handleResendVerification}
                   disabled={resending}
                   className="text-sm font-semibold text-amber hover:text-amber/80 disabled:opacity-50"
                 >
@@ -88,10 +123,10 @@ export default function SignupPage() {
             </div>
           </div>
           <Link
-            href="/auth/login"
+            href="/owner/dashboard"
             className="mt-6 inline-block text-sm font-semibold text-amber hover:text-amber/80"
           >
-            Back to login
+            Go to Dashboard
           </Link>
         </div>
       </main>
