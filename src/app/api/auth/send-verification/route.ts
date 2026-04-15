@@ -58,19 +58,23 @@ export async function POST() {
       return NextResponse.json({ error: 'Failed to generate verification' }, { status: 500 })
     }
 
-    // Build verification URL
-    let appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://www.graze-avl.com'
-    appUrl = appUrl.replace(/\/$/, '') // Remove trailing slash
-    const verificationUrl = `${appUrl}/auth/verify?token=${token}`
+    // Build verification URL - hardcoded for now to debug
+    const verificationUrl = `https://www.graze-avl.com/auth/verify?token=${token}`
 
-    console.log('[SendVerification] NEXT_PUBLIC_APP_URL env:', process.env.NEXT_PUBLIC_APP_URL)
-    console.log('[SendVerification] App URL used:', appUrl)
     console.log('[SendVerification] Full verification URL:', verificationUrl)
 
     // Render email to HTML
     const emailHtml = await render(VerificationEmail({ verificationUrl }))
 
-    console.log('[SendVerification] Email HTML includes verify path:', emailHtml.includes('/auth/verify'))
+    // Debug: check if the URL is in the HTML correctly
+    console.log('[SendVerification] Email contains /auth/verify:', emailHtml.includes('/auth/verify'))
+    console.log('[SendVerification] Email contains full URL:', emailHtml.includes(verificationUrl))
+
+    // Log a snippet around the href
+    const hrefIndex = emailHtml.indexOf('href="https')
+    if (hrefIndex > -1) {
+      console.log('[SendVerification] First href snippet:', emailHtml.substring(hrefIndex, hrefIndex + 150))
+    }
 
     // Send email via Resend
     const { error: emailError } = await resend.emails.send({
