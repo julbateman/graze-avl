@@ -59,11 +59,18 @@ export async function POST() {
     }
 
     // Build verification URL
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
+    let appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://www.graze-avl.com'
+    appUrl = appUrl.replace(/\/$/, '') // Remove trailing slash
     const verificationUrl = `${appUrl}/auth/verify?token=${token}`
+
+    console.log('[SendVerification] NEXT_PUBLIC_APP_URL env:', process.env.NEXT_PUBLIC_APP_URL)
+    console.log('[SendVerification] App URL used:', appUrl)
+    console.log('[SendVerification] Full verification URL:', verificationUrl)
 
     // Render email to HTML
     const emailHtml = await render(VerificationEmail({ verificationUrl }))
+
+    console.log('[SendVerification] Email HTML includes verify path:', emailHtml.includes('/auth/verify'))
 
     // Send email via Resend
     const { error: emailError } = await resend.emails.send({
