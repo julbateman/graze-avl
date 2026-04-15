@@ -68,12 +68,17 @@ export function OwnerDashboardClient({
     }
   }
 
-  // Handle verification success
+  // Handle verification success/error
   useEffect(() => {
-    if (searchParams.get('verified') === 'true') {
+    const verified = searchParams.get('verified')
+    const error = searchParams.get('error')
+
+    if (verified === 'true') {
       setEmailVerified(true)
       showToast('Email verified successfully!')
-      // Clean up URL
+      router.replace('/owner/dashboard')
+    } else if (error) {
+      showToast(`Verification error: ${error}`, 'error')
       router.replace('/owner/dashboard')
     }
   }, [searchParams])
