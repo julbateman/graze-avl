@@ -1,18 +1,22 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, Suspense } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { Wordmark } from '@/components/wordmark'
 
-export default function LoginPage() {
+function LoginForm() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const router = useRouter()
+  const searchParams = useSearchParams()
   const supabase = createClient()
+
+  // Check for verification token (user clicked verify link while logged out)
+  const verifyToken = searchParams.get('verify_token')
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -28,7 +32,12 @@ export default function LoginPage() {
       setError(error.message)
       setLoading(false)
     } else {
-      router.push('/')
+      // If there's a verification token, redirect to verify
+      if (verifyToken) {
+        router.push(`/auth/verify?token=${verifyToken}`)
+      } else {
+        router.push('/')
+      }
       router.refresh()
     }
   }
@@ -103,5 +112,17 @@ export default function LoginPage() {
         </p>
       </div>
     </main>
+  )
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={
+      <main className="flex min-h-full flex-col items-center justify-center px-4 py-12">
+        <Wordmark size="lg" />
+      </main>
+    }>
+      <LoginForm />
+    </Suspense>
   )
 }
