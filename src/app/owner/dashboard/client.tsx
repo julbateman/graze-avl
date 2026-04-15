@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { Wordmark } from '@/components/wordmark'
 import { SignOutButton } from '@/components/signout-button'
 import { TruckForm } from '@/components/owner/truck-form'
@@ -33,7 +33,9 @@ export function OwnerDashboardClient({
   initialSchedules,
 }: OwnerDashboardClientProps) {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const supabase = createClient()
+  const [emailVerified, setEmailVerified] = useState(profile.email_verified)
 
   // Check if initial session is expired
   const isSessionExpired = initialSession
@@ -65,6 +67,16 @@ export function OwnerDashboardClient({
       showToast('Failed to send email. Please try again.', 'error')
     }
   }
+
+  // Handle verification success
+  useEffect(() => {
+    if (searchParams.get('verified') === 'true') {
+      setEmailVerified(true)
+      showToast('Email verified successfully!')
+      // Clean up URL
+      router.replace('/owner/dashboard')
+    }
+  }, [searchParams])
 
   // Auto-close expired session on mount
   useEffect(() => {
@@ -196,7 +208,7 @@ export function OwnerDashboardClient({
       </header>
 
       {/* Verification Banner */}
-      {!profile.email_verified && (
+      {!emailVerified && (
         <div className="bg-amber/10 border-b border-amber/30 px-4 py-3">
           <div className="max-w-lg mx-auto flex items-center justify-between gap-4">
             <div className="flex-1">
