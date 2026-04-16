@@ -43,6 +43,14 @@ export default async function HomePage() {
         <nav className="flex items-center gap-3">
           {user ? (
             <>
+              {profile?.is_admin && (
+                <Link
+                  href="/admin"
+                  className="text-sm font-semibold text-rust hover:text-rust/80"
+                >
+                  Admin
+                </Link>
+              )}
               {profile?.role === 'truck_owner' && (
                 <Link
                   href="/owner/dashboard"
