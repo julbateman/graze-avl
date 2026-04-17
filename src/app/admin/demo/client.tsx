@@ -274,34 +274,32 @@ export function DemoAccountSwitcher() {
   const [switching, setSwitching] = useState<'customer' | 'owner' | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  const demoAccounts = {
-    customer: {
-      email: process.env.NEXT_PUBLIC_DEMO_CUSTOMER_EMAIL,
-      password: process.env.NEXT_PUBLIC_DEMO_CUSTOMER_PASSWORD,
-    },
-    owner: {
-      email: process.env.NEXT_PUBLIC_DEMO_OWNER_EMAIL,
-      password: process.env.NEXT_PUBLIC_DEMO_OWNER_PASSWORD,
-    },
-  }
-
   const switchTo = async (type: 'customer' | 'owner') => {
-    const account = demoAccounts[type]
-    if (!account.email || !account.password) {
-      setError(`Demo ${type} account not configured. Add NEXT_PUBLIC_DEMO_${type.toUpperCase()}_EMAIL and NEXT_PUBLIC_DEMO_${type.toUpperCase()}_PASSWORD to .env.local`)
-      return
-    }
-
     setSwitching(type)
     setError(null)
+
+    // Get credentials from secure API (admin-only)
+    const response = await fetch('/api/admin/demo-login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type }),
+    })
+
+    const data = await response.json()
+
+    if (!response.ok) {
+      setError(data.error || 'Failed to get demo credentials')
+      setSwitching(null)
+      return
+    }
 
     // Sign out current user
     await supabase.auth.signOut()
 
     // Sign in as demo account
     const { error: signInError } = await supabase.auth.signInWithPassword({
-      email: account.email,
-      password: account.password,
+      email: data.email,
+      password: data.password,
     })
 
     if (signInError) {
@@ -312,19 +310,6 @@ export function DemoAccountSwitcher() {
 
     // Redirect to appropriate page
     window.location.href = type === 'owner' ? '/owner/dashboard' : '/'
-  }
-
-  const hasAccounts = demoAccounts.customer.email || demoAccounts.owner.email
-
-  if (!hasAccounts) {
-    return (
-      <div className="mb-8 p-4 bg-amber/10 border border-amber/30 rounded-xl">
-        <p className="text-sm text-charcoal font-medium">Demo accounts not configured</p>
-        <p className="text-xs text-clay mt-1">
-          Add NEXT_PUBLIC_DEMO_CUSTOMER_EMAIL, NEXT_PUBLIC_DEMO_CUSTOMER_PASSWORD, NEXT_PUBLIC_DEMO_OWNER_EMAIL, and NEXT_PUBLIC_DEMO_OWNER_PASSWORD to .env.local
-        </p>
-      </div>
-    )
   }
 
   return (
