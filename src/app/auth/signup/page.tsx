@@ -99,7 +99,7 @@ export default function SignupPage() {
     return (
       <main className="flex min-h-full flex-col items-center justify-center px-4 py-12">
         <div className="w-full max-w-sm text-center">
-          <Wordmark size="lg" />
+          <Wordmark size="lg" centered />
           <div className="mt-8 rounded-lg border border-sage/30 bg-fern/10 p-6">
             <h2 className="text-lg font-semibold text-charcoal">
               Check your email
@@ -136,8 +136,8 @@ export default function SignupPage() {
   return (
     <main className="flex min-h-full flex-col items-center justify-center px-4 py-12">
       <div className="w-full max-w-sm">
-        <div className="mb-8 text-center">
-          <Wordmark size="lg" />
+        <div className="mb-8">
+          <Wordmark size="lg" centered />
         </div>
 
         <form onSubmit={handleSignup} className="space-y-4">

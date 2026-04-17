@@ -47,7 +47,7 @@ export default async function FavoritesPage() {
       {/* Header */}
       <header className="flex items-center justify-between border-b border-clay/20 px-4 py-3">
         <Link href="/">
-          <Wordmark size="sm" showTagline={false} />
+          <Wordmark size="sm" />
         </Link>
         <nav className="flex items-center gap-3">
           <Link

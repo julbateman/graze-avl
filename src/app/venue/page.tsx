@@ -5,7 +5,7 @@ export default function VenueWaitlistPage() {
   return (
     <main className="flex min-h-full flex-col items-center justify-center px-4 py-12">
       <div className="w-full max-w-md text-center">
-        <Wordmark size="lg" />
+        <Wordmark size="lg" centered />
 
         <div className="mt-8 rounded-xl border border-clay/20 bg-cream p-8">
           <div className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-sage/20">

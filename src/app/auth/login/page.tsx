@@ -45,8 +45,8 @@ function LoginForm() {
   return (
     <main className="flex min-h-full flex-col items-center justify-center px-4 py-12">
       <div className="w-full max-w-sm">
-        <div className="mb-8 text-center">
-          <Wordmark size="lg" />
+        <div className="mb-8">
+          <Wordmark size="lg" centered />
         </div>
 
         <form onSubmit={handleLogin} className="space-y-4">
@@ -119,7 +119,7 @@ export default function LoginPage() {
   return (
     <Suspense fallback={
       <main className="flex min-h-full flex-col items-center justify-center px-4 py-12">
-        <Wordmark size="lg" />
+        <Wordmark size="lg" centered />
       </main>
     }>
       <LoginForm />

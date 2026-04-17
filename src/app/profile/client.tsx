@@ -52,8 +52,8 @@ export function ProfileClient({ email, profile }: ProfileClientProps) {
     <main className="flex min-h-full flex-col items-center px-4 py-8">
       {/* Header */}
       <div className="w-full max-w-sm mb-8">
-        <Link href="/" className="inline-block">
-          <Wordmark size="sm" />
+        <Link href="/" className="block">
+          <Wordmark size="md" centered />
         </Link>
       </div>
 

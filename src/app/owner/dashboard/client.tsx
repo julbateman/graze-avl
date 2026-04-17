@@ -200,7 +200,7 @@ export function OwnerDashboardClient({
     <div className="min-h-screen bg-cream">
       {/* Header */}
       <header className="flex items-center justify-between px-4 py-3 border-b border-clay/20">
-        <Wordmark size="sm" showTagline={false} />
+        <Wordmark size="sm" />
         <nav className="flex items-center gap-3">
           <Link
             href="/"

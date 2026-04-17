@@ -2,39 +2,22 @@
 
 interface WordmarkProps {
   size?: 'sm' | 'md' | 'lg'
-  showTagline?: boolean
+  centered?: boolean
 }
 
 const sizes = {
-  sm: {
-    height: 32,
-    tagline: 'text-[8px]',
-  },
-  md: {
-    height: 48,
-    tagline: 'text-[10px]',
-  },
-  lg: {
-    height: 80,
-    tagline: 'text-xs',
-  },
+  sm: 52,
+  md: 80,
+  lg: 120,
 }
 
-export function Wordmark({ size = 'md', showTagline = true }: WordmarkProps) {
-  const s = sizes[size]
-
+export function Wordmark({ size = 'md', centered = false }: WordmarkProps) {
   return (
-    <div className="inline-flex flex-col items-center">
-      <img
-        src="/logo.svg"
-        alt="Graze AVL"
-        style={{ height: s.height, width: 'auto' }}
-      />
-      {showTagline && (
-        <span className={`wordmark-tagline ${s.tagline} mt-1`}>
-          follow the trucks
-        </span>
-      )}
-    </div>
+    <img
+      src="/logo.png"
+      alt="Graze AVL - Follow the Trucks"
+      className={centered ? 'mx-auto block' : ''}
+      style={{ height: sizes[size], width: 'auto' }}
+    />
   )
 }
