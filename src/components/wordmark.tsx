@@ -1,3 +1,5 @@
+import Image from 'next/image'
+
 interface WordmarkProps {
   size?: 'sm' | 'md' | 'lg'
   showTagline?: boolean
@@ -5,18 +7,18 @@ interface WordmarkProps {
 
 const sizes = {
   sm: {
-    graze: 'text-2xl',
-    city: 'text-xl',
+    width: 120,
+    height: 40,
     tagline: 'text-[8px]',
   },
   md: {
-    graze: 'text-4xl',
-    city: 'text-3xl',
+    width: 180,
+    height: 60,
     tagline: 'text-[10px]',
   },
   lg: {
-    graze: 'text-5xl',
-    city: 'text-4xl',
+    width: 240,
+    height: 80,
     tagline: 'text-xs',
   },
 }
@@ -26,12 +28,15 @@ export function Wordmark({ size = 'md', showTagline = true }: WordmarkProps) {
 
   return (
     <div className="inline-flex flex-col items-center">
-      <div className="inline-flex items-baseline gap-0.5">
-        <span className={`wordmark-graze ${s.graze}`}>Graze</span>
-        <span className={`wordmark-city ${s.city}`}>AVL</span>
-      </div>
+      <Image
+        src="/logo.svg"
+        alt="Graze AVL"
+        width={s.width}
+        height={s.height}
+        priority
+      />
       {showTagline && (
-        <span className={`wordmark-tagline ${s.tagline}`}>
+        <span className={`wordmark-tagline ${s.tagline} mt-1`}>
           follow the trucks
         </span>
       )}
