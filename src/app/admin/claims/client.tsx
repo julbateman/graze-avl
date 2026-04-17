@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import type { Truck } from '@/types/database'
+import { TruckIcon } from '@/components/icons/truck-icon'
 
 type ClaimWithTruck = {
   id: string
@@ -144,8 +145,8 @@ export function ClaimsClient({ claims: initialClaims }: ClaimsClientProps) {
                     className="w-full h-full object-cover"
                   />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center text-2xl">
-                    🚚
+                  <div className="w-full h-full flex items-center justify-center text-clay">
+                    <TruckIcon size="lg" />
                   </div>
                 )}
               </div>

@@ -6,6 +6,7 @@ import type { SessionWithDetails } from '@/hooks/use-truck-sessions'
 import { createClient } from '@/lib/supabase/client'
 import { useToast } from '@/components/toast'
 import { ClaimTruckModal, ClaimSuccessModal } from '@/components/claim-truck-modal'
+import { TruckIcon } from '@/components/icons/truck-icon'
 
 type TruckDrawerProps = {
   session: SessionWithDetails | null
@@ -252,8 +253,8 @@ export function TruckDrawer({
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <div className="w-full h-full flex items-center justify-center text-3xl">
-                  🚚
+                <div className="w-full h-full flex items-center justify-center text-clay">
+                  <TruckIcon size="lg" />
                 </div>
               )}
             </div>

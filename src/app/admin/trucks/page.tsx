@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { createAdminClient } from '@/lib/supabase/admin'
 import type { Truck } from '@/types/database'
+import { TruckIcon } from '@/components/icons/truck-icon'
 
 export default async function AdminTrucksPage() {
   const supabase = createAdminClient()
@@ -79,8 +80,8 @@ function TruckRow({ truck }: { truck: Truck }) {
             className="w-full h-full object-cover"
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center text-xl">
-            🚚
+          <div className="w-full h-full flex items-center justify-center text-clay">
+            <TruckIcon size="md" />
           </div>
         )}
       </div>

@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from 'react'
 import type { SessionWithDetails } from '@/hooks/use-truck-sessions'
 import type { Venue } from '@/types/database'
+import { TruckIcon } from '@/components/icons/truck-icon'
 
 type VenueClusterDrawerProps = {
   venue: Venue | null
@@ -150,8 +151,8 @@ export function VenueClusterDrawer({
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-lg">
-                        🚚
+                      <div className="w-full h-full flex items-center justify-center text-clay">
+                        <TruckIcon size="sm" />
                       </div>
                     )}
                   </div>

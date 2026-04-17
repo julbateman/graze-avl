@@ -14,6 +14,7 @@ import { MapControls, MapFloatingControls } from './map-controls'
 import { useTruckSessions, type SessionWithDetails } from '@/hooks/use-truck-sessions'
 import { useUserLocation } from '@/hooks/use-user-location'
 import { useSupercluster, type VenueGroup } from '@/hooks/use-supercluster'
+import { TruckIcon } from '@/components/icons/truck-icon'
 
 // Asheville, NC
 const DEFAULT_CENTER = {
@@ -464,8 +465,8 @@ function TruckCard({
               className="w-full h-full object-cover"
             />
           ) : (
-            <div className="w-full h-full flex items-center justify-center text-xl">
-              🚚
+            <div className="w-full h-full flex items-center justify-center text-clay">
+              <TruckIcon size="md" />
             </div>
           )}
         </div>

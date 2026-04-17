@@ -10,6 +10,7 @@ import { GoLiveModal } from '@/components/owner/go-live-modal'
 import { ScheduleSessionModal } from '@/components/owner/schedule-session-modal'
 import { ActiveSession } from '@/components/owner/active-session'
 import { ScheduleManager } from '@/components/owner/schedule-manager'
+import { TruckIcon } from '@/components/icons/truck-icon'
 import { createClient } from '@/lib/supabase/client'
 import { useToast } from '@/components/toast'
 import type { Truck, TruckSession, TruckSchedule, Venue, Profile } from '@/types/database'
@@ -243,7 +244,9 @@ export function OwnerDashboardClient({
         {/* No truck yet */}
         {!truck && !showTruckForm && (
           <div className="bg-white rounded-xl border border-clay/20 p-6 text-center">
-            <div className="text-4xl mb-4">🚚</div>
+            <div className="text-clay mb-4">
+              <TruckIcon size="xl" />
+            </div>
             <h2 className="text-lg font-semibold text-charcoal mb-2">
               Set up your truck
             </h2>
@@ -290,8 +293,8 @@ export function OwnerDashboardClient({
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-2xl">
-                      🚚
+                    <div className="w-full h-full flex items-center justify-center text-clay">
+                      <TruckIcon size="lg" />
                     </div>
                   )}
                 </div>

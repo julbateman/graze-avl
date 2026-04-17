@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import type { Truck, Venue } from '@/types/database'
 import { ScheduleModal } from '@/components/admin/schedule-modal'
 import { VenueForm } from '@/components/admin/venue-form'
+import { TruckIcon } from '@/components/icons/truck-icon'
 
 type SeedClientProps = {
   venues: Venue[]
@@ -240,8 +241,8 @@ export function SeedClient({ venues: initialVenues, unclaimedTrucks }: SeedClien
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-xl">
-                      🚚
+                    <div className="w-full h-full flex items-center justify-center text-clay">
+                      <TruckIcon size="md" />
                     </div>
                   )}
                 </div>
