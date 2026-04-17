@@ -35,13 +35,13 @@ export default async function AdminLayout({
           <Link href="/admin" className="font-semibold">
             Graze AVL Admin
           </Link>
-          <nav className="flex items-center gap-4 text-sm">
+          <nav className="flex items-center gap-3 text-sm">
             <Link href="/admin/trucks" className="hover:text-amber">Trucks</Link>
             <Link href="/admin/venues" className="hover:text-amber">Venues</Link>
             <Link href="/admin/schedules" className="hover:text-amber">Schedules</Link>
             <Link href="/admin/claims" className="hover:text-amber">Claims</Link>
-            <Link href="/admin/seed" className="hover:text-amber">Seed</Link>
             <Link href="/admin/demo" className="hover:text-amber">Demo</Link>
+            <span className="text-clay/40 mx-1">|</span>
             <Link href="/" className="text-clay hover:text-cream">
               &lt; Back to app
             </Link>

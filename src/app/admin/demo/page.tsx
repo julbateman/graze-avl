@@ -1,4 +1,4 @@
-import { DemoDashboard } from './client'
+import { DemoDashboard, DemoAccountSwitcher } from './client'
 
 export default function AdminDemoPage() {
   return (
@@ -9,6 +9,9 @@ export default function AdminDemoPage() {
           Go live on behalf of any truck for demos and testing. Sessions appear on the real map instantly.
         </p>
       </div>
+
+      <DemoAccountSwitcher />
+
       <DemoDashboard />
     </div>
   )

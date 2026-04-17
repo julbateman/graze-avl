@@ -268,3 +268,87 @@ function SessionRow({ session, onEnd, endingId }: {
     </div>
   )
 }
+
+export function DemoAccountSwitcher() {
+  const supabase = createClient()
+  const [switching, setSwitching] = useState<'customer' | 'owner' | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  const demoAccounts = {
+    customer: {
+      email: process.env.NEXT_PUBLIC_DEMO_CUSTOMER_EMAIL,
+      password: process.env.NEXT_PUBLIC_DEMO_CUSTOMER_PASSWORD,
+    },
+    owner: {
+      email: process.env.NEXT_PUBLIC_DEMO_OWNER_EMAIL,
+      password: process.env.NEXT_PUBLIC_DEMO_OWNER_PASSWORD,
+    },
+  }
+
+  const switchTo = async (type: 'customer' | 'owner') => {
+    const account = demoAccounts[type]
+    if (!account.email || !account.password) {
+      setError(`Demo ${type} account not configured. Add NEXT_PUBLIC_DEMO_${type.toUpperCase()}_EMAIL and NEXT_PUBLIC_DEMO_${type.toUpperCase()}_PASSWORD to .env.local`)
+      return
+    }
+
+    setSwitching(type)
+    setError(null)
+
+    // Sign out current user
+    await supabase.auth.signOut()
+
+    // Sign in as demo account
+    const { error: signInError } = await supabase.auth.signInWithPassword({
+      email: account.email,
+      password: account.password,
+    })
+
+    if (signInError) {
+      setError(signInError.message)
+      setSwitching(null)
+      return
+    }
+
+    // Redirect to appropriate page
+    window.location.href = type === 'owner' ? '/owner/dashboard' : '/'
+  }
+
+  const hasAccounts = demoAccounts.customer.email || demoAccounts.owner.email
+
+  if (!hasAccounts) {
+    return (
+      <div className="mb-8 p-4 bg-amber/10 border border-amber/30 rounded-xl">
+        <p className="text-sm text-charcoal font-medium">Demo accounts not configured</p>
+        <p className="text-xs text-clay mt-1">
+          Add NEXT_PUBLIC_DEMO_CUSTOMER_EMAIL, NEXT_PUBLIC_DEMO_CUSTOMER_PASSWORD, NEXT_PUBLIC_DEMO_OWNER_EMAIL, and NEXT_PUBLIC_DEMO_OWNER_PASSWORD to .env.local
+        </p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="mb-8 p-4 bg-white border border-clay/20 rounded-xl">
+      <p className="text-sm font-semibold text-charcoal mb-3">Switch Demo Account</p>
+      {error && (
+        <p className="text-xs text-rust mb-3">{error}</p>
+      )}
+      <div className="flex gap-3">
+        <button
+          onClick={() => switchTo('customer')}
+          disabled={switching !== null}
+          className="flex-1 py-2.5 px-4 bg-amber text-cream rounded-lg font-semibold text-sm hover:bg-amber/90 disabled:opacity-50"
+        >
+          {switching === 'customer' ? 'Switching…' : 'View as Customer'}
+        </button>
+        <button
+          onClick={() => switchTo('owner')}
+          disabled={switching !== null}
+          className="flex-1 py-2.5 px-4 bg-sage text-cream rounded-lg font-semibold text-sm hover:bg-sage/90 disabled:opacity-50"
+        >
+          {switching === 'owner' ? 'Switching…' : 'View as Truck Owner'}
+        </button>
+      </div>
+    </div>
+  )
+}
