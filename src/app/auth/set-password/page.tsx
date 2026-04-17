@@ -62,12 +62,24 @@ function SetPasswordForm() {
       return
     }
 
-    // Redirect to callback to complete claim flow
+    // Complete the claim flow via API (uses admin client for RLS)
     if (claimId && truckId) {
-      router.push(`/auth/callback?claim_id=${claimId}&truck_id=${truckId}`)
-    } else {
-      router.push('/owner/dashboard')
+      const claimResponse = await fetch('/api/claim/complete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ claimId, truckId }),
+      })
+
+      if (!claimResponse.ok) {
+        const data = await claimResponse.json()
+        console.error('Claim error:', data.error)
+        // Continue to dashboard anyway - they can sort it out there
+      }
     }
+
+    // Redirect to dashboard
+    router.push('/owner/dashboard')
+    router.refresh()
   }
 
   if (!tokenHash) {
