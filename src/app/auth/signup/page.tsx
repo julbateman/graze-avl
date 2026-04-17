@@ -14,22 +14,8 @@ export default function SignupPage() {
   const [role, setRole] = useState<UserRole>('customer')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
-  const [success, setSuccess] = useState(false)
-  const [resending, setResending] = useState(false)
-  const [resent, setResent] = useState(false)
   const router = useRouter()
   const supabase = createClient()
-
-  const handleResendVerification = async () => {
-    setResending(true)
-    const res = await fetch('/api/auth/send-verification', {
-      method: 'POST',
-    })
-    setResending(false)
-    if (res.ok) {
-      setResent(true)
-    }
-  }
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -74,63 +60,22 @@ export default function SignupPage() {
       return
     }
 
-    // For truck_owner/venue, send verification email via Resend
+    // For truck_owner/venue, sign in and redirect to dashboard
     if (data.user && (role === 'truck_owner' || role === 'venue')) {
-      // Sign in first so we have a session
-      await supabase.auth.signInWithPassword({
+      const { error: signInError } = await supabase.auth.signInWithPassword({
         email,
         password,
       })
 
-      // Send verification email
-      const verifyRes = await fetch('/api/auth/send-verification', {
-        method: 'POST',
-      })
-
-      if (!verifyRes.ok) {
-        console.error('Failed to send verification email')
+      if (signInError) {
+        setError(signInError.message)
+        setLoading(false)
+        return
       }
 
-      setSuccess(true)
+      router.push('/owner/dashboard')
+      router.refresh()
     }
-  }
-
-  if (success) {
-    return (
-      <main className="flex min-h-full flex-col items-center justify-center px-4 py-12">
-        <div className="w-full max-w-sm text-center">
-          <Wordmark size="lg" centered />
-          <div className="mt-8 rounded-lg border border-sage/30 bg-fern/10 p-6">
-            <h2 className="text-lg font-semibold text-charcoal">
-              Check your email
-            </h2>
-            <p className="mt-2 text-sm text-clay">
-              We sent a verification link to <strong>{email}</strong>. Click the
-              link to verify your account and access your dashboard.
-            </p>
-            <div className="mt-4 pt-4 border-t border-sage/30">
-              {resent ? (
-                <p className="text-sm text-sage font-medium">Email resent!</p>
-              ) : (
-                <button
-                  onClick={handleResendVerification}
-                  disabled={resending}
-                  className="text-sm font-semibold text-amber hover:text-amber/80 disabled:opacity-50"
-                >
-                  {resending ? 'Resending...' : "Didn't get it? Resend email"}
-                </button>
-              )}
-            </div>
-          </div>
-          <Link
-            href="/owner/dashboard"
-            className="mt-6 inline-block text-sm font-semibold text-amber hover:text-amber/80"
-          >
-            Go to Dashboard
-          </Link>
-        </div>
-      </main>
-    )
   }
 
   return (

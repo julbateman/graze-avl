@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 import { Wordmark } from '@/components/wordmark'
 import { SignOutButton } from '@/components/signout-button'
 import { TruckForm } from '@/components/owner/truck-form'
@@ -34,9 +34,7 @@ export function OwnerDashboardClient({
   initialSchedules,
 }: OwnerDashboardClientProps) {
   const router = useRouter()
-  const searchParams = useSearchParams()
   const supabase = createClient()
-  const [emailVerified, setEmailVerified] = useState(profile.email_verified)
 
   // Check if initial session is expired
   const isSessionExpired = initialSession
@@ -55,34 +53,7 @@ export function OwnerDashboardClient({
   const [showScheduleModal, setShowScheduleModal] = useState(false)
   const [endingSession, setEndingSession] = useState(false)
   const [cancelingSession, setCancelingSession] = useState<string | null>(null)
-  const [resendingVerification, setResendingVerification] = useState(false)
   const { showToast } = useToast()
-
-  const handleResendVerification = async () => {
-    setResendingVerification(true)
-    const res = await fetch('/api/auth/send-verification', { method: 'POST' })
-    setResendingVerification(false)
-    if (res.ok) {
-      showToast('Verification email sent!')
-    } else {
-      showToast('Failed to send email. Please try again.', 'error')
-    }
-  }
-
-  // Handle verification success/error
-  useEffect(() => {
-    const verified = searchParams.get('verified')
-    const error = searchParams.get('error')
-
-    if (verified === 'true') {
-      setEmailVerified(true)
-      showToast('Email verified successfully!')
-      router.replace('/owner/dashboard')
-    } else if (error) {
-      showToast(`Verification error: ${error}`, 'error')
-      router.replace('/owner/dashboard')
-    }
-  }, [searchParams])
 
   // Auto-close expired session on mount
   useEffect(() => {
@@ -212,29 +183,6 @@ export function OwnerDashboardClient({
           <SignOutButton className="text-sm font-semibold text-clay hover:text-charcoal" />
         </nav>
       </header>
-
-      {/* Verification Banner */}
-      {!emailVerified && (
-        <div className="bg-amber/10 border-b border-amber/30 px-4 py-3">
-          <div className="max-w-lg mx-auto flex items-center justify-between gap-4">
-            <div className="flex-1">
-              <p className="text-sm font-medium text-charcoal">
-                Please verify your email
-              </p>
-              <p className="text-xs text-clay">
-                Check your inbox for a verification link to access all features.
-              </p>
-            </div>
-            <button
-              onClick={handleResendVerification}
-              disabled={resendingVerification}
-              className="text-sm font-semibold text-amber hover:text-amber/80 disabled:opacity-50 whitespace-nowrap"
-            >
-              {resendingVerification ? 'Sending...' : 'Resend'}
-            </button>
-          </div>
-        </div>
-      )}
 
       <main className="max-w-lg mx-auto px-4 py-6">
         <h1 className="text-2xl font-semibold text-charcoal mb-6">
