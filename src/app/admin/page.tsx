@@ -37,7 +37,7 @@ export default async function AdminDashboard() {
             {pendingClaimsCount ?? 0}
           </p>
           {(pendingClaimsCount ?? 0) > 0 && (
-            <p className="text-xs text-amber mt-2">Needs attention →</p>
+            <p className="text-xs text-amber mt-2">Needs attention</p>
           )}
         </Link>
 
@@ -58,7 +58,7 @@ export default async function AdminDashboard() {
           <p className="text-3xl font-semibold text-charcoal mt-1">
             {unclaimedTrucksCount ?? 0}
           </p>
-          <p className="text-xs text-sage mt-2">Add more →</p>
+          <p className="text-xs text-sage mt-2">Add more</p>
         </Link>
       </div>
 

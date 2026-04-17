@@ -199,7 +199,7 @@ export function DemoDashboard() {
                 </button>
               ))}
             </div>
-            <button onClick={() => setStep('truck')} className="mt-3 text-sm text-clay hover:text-charcoal">← Back</button>
+            <button onClick={() => setStep('truck')} className="mt-3 text-sm text-clay hover:text-charcoal">&lt; Back</button>
           </div>
         )}
 
@@ -220,7 +220,7 @@ export function DemoDashboard() {
             <button onClick={handleGoLive} className="w-full py-3 bg-sage text-cream rounded-xl font-semibold hover:bg-sage/90 text-sm">
               Go live now
             </button>
-            <button onClick={() => setStep('venue')} className="mt-3 text-sm text-clay hover:text-charcoal block">← Back</button>
+            <button onClick={() => setStep('venue')} className="mt-3 text-sm text-clay hover:text-charcoal block">&lt; Back</button>
           </div>
         )}
 

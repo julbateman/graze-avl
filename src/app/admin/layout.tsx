@@ -43,7 +43,7 @@ export default async function AdminLayout({
             <Link href="/admin/seed" className="hover:text-amber">Seed</Link>
             <Link href="/admin/demo" className="hover:text-amber">Demo</Link>
             <Link href="/" className="text-clay hover:text-cream">
-              ← Back to app
+              &lt; Back to app
             </Link>
           </nav>
         </div>

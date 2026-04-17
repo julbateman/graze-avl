@@ -221,7 +221,7 @@ export function GoLiveModal({ truck, onSuccess, onClose }: GoLiveModalProps) {
                 onClick={() => setStep('venue')}
                 className="mt-4 text-sm text-clay hover:text-charcoal"
               >
-                ← Change venue
+                &lt; Change venue
               </button>
             </div>
           )}
@@ -257,7 +257,7 @@ export function GoLiveModal({ truck, onSuccess, onClose }: GoLiveModalProps) {
                 onClick={() => setStep('time')}
                 className="w-full mt-3 text-sm text-clay hover:text-charcoal"
               >
-                ← Change time
+                &lt; Change time
               </button>
             </div>
           )}

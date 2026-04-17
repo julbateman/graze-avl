@@ -289,7 +289,7 @@ export function TruckDrawer({
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 text-sm text-amber hover:text-amber/80 mt-1"
                     >
-                      Get Directions →
+                      Get Directions
                     </a>
                   )}
                 </div>
@@ -467,7 +467,7 @@ export function TruckDrawer({
               rel="noopener noreferrer"
               className="mt-4 inline-flex items-center gap-1 text-sm text-amber hover:text-amber/80"
             >
-              Visit Website →
+              Visit Website
             </a>
           )}
 
@@ -479,7 +479,7 @@ export function TruckDrawer({
               rel="noopener noreferrer"
               className="mt-2 inline-flex items-center gap-1 text-sm text-amber hover:text-amber/80"
             >
-              View Menu →
+              View Menu
             </a>
           )}
 
@@ -490,7 +490,7 @@ export function TruckDrawer({
                 onClick={() => setShowClaimModal(true)}
                 className="text-sm text-clay hover:text-charcoal"
               >
-                Is this your truck? Claim it →
+                Is this your truck? Claim it
               </button>
             </div>
           )}

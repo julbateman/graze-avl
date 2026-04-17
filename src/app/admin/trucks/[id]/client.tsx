@@ -146,7 +146,7 @@ export function AdminTruckForm({ truck }: Props) {
           href="/admin/trucks"
           className="text-sm text-clay hover:text-charcoal"
         >
-          ← Back to trucks
+          &lt; Back to trucks
         </Link>
         <h1 className="text-2xl font-semibold text-charcoal">
           Edit: {truck.name}

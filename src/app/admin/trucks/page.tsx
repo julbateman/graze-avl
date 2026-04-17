@@ -123,7 +123,7 @@ function TruckRow({ truck }: { truck: Truck }) {
         href={`/admin/trucks/${truck.id}`}
         className="px-3 py-1.5 text-sm font-semibold text-amber hover:text-amber/80"
       >
-        Edit →
+        Edit
       </Link>
     </div>
   )

@@ -199,7 +199,7 @@ export function ScheduleSessionModal({ truck, onSuccess, onClose }: ScheduleSess
                 onClick={() => setStep('venue')}
                 className="w-full mt-3 text-sm text-clay hover:text-charcoal"
               >
-                ← Change venue
+                &lt; Change venue
               </button>
             </div>
           )}
@@ -241,7 +241,7 @@ export function ScheduleSessionModal({ truck, onSuccess, onClose }: ScheduleSess
                 onClick={() => setStep('datetime')}
                 className="w-full mt-3 text-sm text-clay hover:text-charcoal"
               >
-                ← Change date/time
+                &lt; Change date/time
               </button>
             </div>
           )}
