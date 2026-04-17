@@ -62,10 +62,20 @@ export async function POST(
 
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://graze-avl.com'
 
-    // Generate magic link for the claimant
-    // The magic link will include metadata to associate them with the truck
+    // Check if user already has an account
+    const { data: existingUsers } = await adminSupabase.auth.admin.listUsers()
+    const userExists = existingUsers?.users?.some(
+      (u) => u.email?.toLowerCase() === claim.claimant_email.toLowerCase()
+    )
+
+    // Generate appropriate link type:
+    // - Existing user: magic link (just logs them in)
+    // - New user: invite link (creates account + set password)
+    const linkType = userExists ? 'magiclink' : 'invite'
+    console.log(`User ${userExists ? 'exists' : 'does not exist'}, using ${linkType}`)
+
     const { data: linkData, error: linkError } = await adminSupabase.auth.admin.generateLink({
-      type: 'magiclink',
+      type: linkType,
       email: claim.claimant_email,
       options: {
         redirectTo: `${appUrl}/auth/callback?claim_id=${claimId}&truck_id=${claim.truck_id}`,
@@ -79,19 +89,19 @@ export async function POST(
     })
 
     if (linkError) {
-      console.error('Error generating magic link:', linkError)
+      console.error('Error generating link:', linkError)
       return NextResponse.json(
-        { error: 'Failed to generate magic link' },
+        { error: 'Failed to generate login link' },
         { status: 500 }
       )
     }
 
     // The link data contains the hashed token, we need to construct the full URL
     console.log('Link data properties:', JSON.stringify(linkData.properties))
-    const magicLink = linkData.properties.hashed_token
-      ? `${appUrl}/auth/callback?token_hash=${linkData.properties.hashed_token}&type=magiclink&claim_id=${claimId}&truck_id=${claim.truck_id}`
+    const authLink = linkData.properties.hashed_token
+      ? `${appUrl}/auth/callback?token_hash=${linkData.properties.hashed_token}&type=${linkType}&claim_id=${claimId}&truck_id=${claim.truck_id}`
       : linkData.properties.action_link
-    console.log('Generated magic link:', magicLink)
+    console.log('Generated auth link:', authLink)
 
     // Update claim status
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -119,11 +129,11 @@ export async function POST(
       console.log('Attempting to send approval email to:', claim.claimant_email)
 
       // Render React component to HTML
-      console.log('Rendering email with magicLink:', magicLink)
+      console.log('Rendering email with authLink:', authLink)
       const emailHtml = await render(ClaimApprovedEmail({
         claimantName: claim.claimant_name,
         truckName: claim.truck?.name || 'your truck',
-        magicLink: magicLink || '',
+        magicLink: authLink || '',
       }))
       console.log('Email HTML contains href:', emailHtml.includes('href='))
       console.log('Email HTML snippet:', emailHtml.substring(0, 500))
@@ -155,8 +165,8 @@ export async function POST(
       success: true,
       emailSent,
       emailError,
-      // Include magic link so admin can manually send if email failed
-      magicLink: !emailSent ? magicLink : undefined,
+      // Include auth link so admin can manually send if email failed
+      inviteLink: !emailSent ? authLink : undefined,
     })
   } catch (error) {
     console.error('Approve claim error:', error)

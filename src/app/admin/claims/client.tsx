@@ -25,7 +25,7 @@ type ApproveResult = {
   success: boolean
   emailSent: boolean
   emailError?: string
-  magicLink?: string
+  inviteLink?: string
   truckName?: string
   claimantEmail?: string
 }
@@ -248,17 +248,17 @@ export function ClaimsClient({ claims: initialClaims }: ClaimsClientProps) {
                 <div className="p-3 bg-rust/10 text-rust rounded-lg text-sm">
                   Email failed to send{approveResult.emailError ? `: ${approveResult.emailError}` : ''}
                 </div>
-                {approveResult.magicLink && (
+                {approveResult.inviteLink && (
                   <div>
                     <p className="text-sm text-charcoal font-medium mb-1">
                       Copy this link to send manually:
                     </p>
                     <div className="p-2 bg-white border border-clay/20 rounded text-xs break-all font-mono text-clay">
-                      {approveResult.magicLink}
+                      {approveResult.inviteLink}
                     </div>
                     <button
                       onClick={() => {
-                        navigator.clipboard.writeText(approveResult.magicLink || '')
+                        navigator.clipboard.writeText(approveResult.inviteLink || '')
                       }}
                       className="mt-2 text-sm text-amber hover:underline"
                     >

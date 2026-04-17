@@ -21,8 +21,24 @@ export async function GET(request: Request) {
     const { error } = await supabase.auth.exchangeCodeForSession(code)
     authError = error
   }
-  // Handle magic link token hash
+  // Handle magic link or invite token hash
   else if (tokenHash && type) {
+    // For invite links, user needs to set password first
+    // Redirect to password setup page with the token
+    if (type === 'invite') {
+      const forwardedHost = request.headers.get('x-forwarded-host')
+      const isLocalEnv = process.env.NODE_ENV === 'development'
+      const passwordSetupUrl = `/auth/set-password?token_hash=${tokenHash}&claim_id=${claimId || ''}&truck_id=${truckId || ''}`
+
+      if (isLocalEnv) {
+        return NextResponse.redirect(`${origin}${passwordSetupUrl}`)
+      } else if (forwardedHost) {
+        return NextResponse.redirect(`https://${forwardedHost}${passwordSetupUrl}`)
+      } else {
+        return NextResponse.redirect(`${origin}${passwordSetupUrl}`)
+      }
+    }
+
     const { error } = await supabase.auth.verifyOtp({
       type: type as 'magiclink' | 'signup' | 'recovery' | 'invite' | 'email',
       token_hash: tokenHash,
