@@ -290,6 +290,11 @@ export function TruckDrawer({
                       className="inline-flex items-center gap-1 text-sm text-amber hover:text-amber/80 mt-1"
                     >
                       Get Directions
+                      <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                        <polyline points="15 3 21 3 21 9" />
+                        <line x1="10" y1="14" x2="21" y2="3" />
+                      </svg>
                     </a>
                   )}
                 </div>
@@ -468,6 +473,11 @@ export function TruckDrawer({
               className="mt-4 inline-flex items-center gap-1 text-sm text-amber hover:text-amber/80"
             >
               Visit Website
+              <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                <polyline points="15 3 21 3 21 9" />
+                <line x1="10" y1="14" x2="21" y2="3" />
+              </svg>
             </a>
           )}
 
@@ -480,6 +490,11 @@ export function TruckDrawer({
               className="mt-2 inline-flex items-center gap-1 text-sm text-amber hover:text-amber/80"
             >
               View Menu
+              <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                <polyline points="15 3 21 3 21 9" />
+                <line x1="10" y1="14" x2="21" y2="3" />
+              </svg>
             </a>
           )}
 
@@ -488,7 +503,7 @@ export function TruckDrawer({
             <div className="mt-6 pt-4 border-t border-clay/20">
               <button
                 onClick={() => setShowClaimModal(true)}
-                className="text-sm text-clay hover:text-charcoal"
+                className="text-sm text-amber bg-amber/10 hover:bg-amber/20 px-3 py-1.5 rounded-lg font-medium"
               >
                 Is this your truck? Claim it
               </button>

@@ -121,7 +121,7 @@ function TruckRow({ truck }: { truck: Truck }) {
       {/* Edit button */}
       <Link
         href={`/admin/trucks/${truck.id}`}
-        className="px-3 py-1.5 text-sm font-semibold text-amber hover:text-amber/80"
+        className="px-3 py-1.5 text-sm font-medium text-amber bg-amber/10 hover:bg-amber/20 rounded-lg"
       >
         Edit
       </Link>
