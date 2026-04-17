@@ -320,6 +320,42 @@ export function TruckDrawer({
             </div>
           </div>
 
+          {/* External links */}
+          {(truck.website_url || truck.menu_url || truck.menu_image_url) && (
+            <div className="mt-4 flex gap-2">
+              {truck.website_url && (
+                <a
+                  href={truck.website_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-1.5 text-sm text-amber bg-amber/10 hover:bg-amber/20 px-3 py-1.5 rounded-lg font-medium"
+                >
+                  Website
+                  <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                    <polyline points="15 3 21 3 21 9" />
+                    <line x1="10" y1="14" x2="21" y2="3" />
+                  </svg>
+                </a>
+              )}
+              {(truck.menu_url || truck.menu_image_url) && (
+                <a
+                  href={truck.menu_url || truck.menu_image_url || ''}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-1.5 text-sm text-amber bg-amber/10 hover:bg-amber/20 px-3 py-1.5 rounded-lg font-medium"
+                >
+                  Menu
+                  <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                    <polyline points="15 3 21 3 21 9" />
+                    <line x1="10" y1="14" x2="21" y2="3" />
+                  </svg>
+                </a>
+              )}
+            </div>
+          )}
+
           {/* Actions */}
           <div className="mt-4 flex gap-3">
             {/* Follow button - different states for logged in/out */}
@@ -462,40 +498,6 @@ export function TruckDrawer({
             <div className="mt-4 pt-4 border-t border-clay/20">
               <p className="text-sm text-clay">{truck.description}</p>
             </div>
-          )}
-
-          {/* Website/social link */}
-          {truck.website_url && (
-            <a
-              href={truck.website_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-4 inline-flex items-center gap-1 text-sm text-amber hover:text-amber/80"
-            >
-              Visit Website
-              <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-                <polyline points="15 3 21 3 21 9" />
-                <line x1="10" y1="14" x2="21" y2="3" />
-              </svg>
-            </a>
-          )}
-
-          {/* Menu link */}
-          {(truck.menu_url || truck.menu_image_url) && (
-            <a
-              href={truck.menu_url || truck.menu_image_url || ''}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-2 inline-flex items-center gap-1 text-sm text-amber hover:text-amber/80"
-            >
-              View Menu
-              <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-                <polyline points="15 3 21 3 21 9" />
-                <line x1="10" y1="14" x2="21" y2="3" />
-              </svg>
-            </a>
           )}
 
           {/* Claim link - only show for unclaimed trucks */}
