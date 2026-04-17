@@ -1,16 +1,19 @@
 'use client'
 
-import { useState, useCallback, useRef, useEffect } from 'react'
+import { useState, useCallback, useRef, useEffect, useMemo } from 'react'
 import Map, { type MapRef } from 'react-map-gl/mapbox'
+import type { BBox } from 'geojson'
 import 'mapbox-gl/dist/mapbox-gl.css'
 
 import { TruckPin } from './truck-pin'
 import { TruckDrawer } from './truck-drawer'
 import { VenueClusterPin } from './venue-cluster-pin'
 import { VenueClusterDrawer } from './venue-cluster-drawer'
+import { ProximityClusterPin } from './proximity-cluster-pin'
 import { MapControls, MapFloatingControls } from './map-controls'
 import { useTruckSessions, type SessionWithDetails } from '@/hooks/use-truck-sessions'
 import { useUserLocation } from '@/hooks/use-user-location'
+import { useSupercluster, type VenueGroup } from '@/hooks/use-supercluster'
 
 // Asheville, NC
 const DEFAULT_CENTER = {
@@ -39,6 +42,8 @@ export function LiveMap({ userId }: LiveMapProps) {
   const [clusterDrawerOpen, setClusterDrawerOpen] = useState(false)
 
   const [bearing, setBearing] = useState(0)
+  const [mapBounds, setMapBounds] = useState<BBox | null>(null)
+  const [mapZoom, setMapZoom] = useState(DEFAULT_ZOOM)
 
   const { sessions, loading, error } = useTruckSessions(filter)
   const { location, loading: locating, requestLocation } = useUserLocation()
@@ -88,6 +93,41 @@ export function LiveMap({ userId }: LiveMapProps) {
     {}
   )
 
+  // Convert venue groups to format for Supercluster
+  const venueGroups = useMemo(() => {
+    const groups: VenueGroup[] = []
+
+    for (const [venueId, sessions] of Object.entries(sessionsByVenue)) {
+      const venue = sessions[0].venue
+      if (!venue?.lat || !venue?.lng) continue
+
+      const liveCount = sessions.filter((s) => s.status === 'live').length
+
+      groups.push({
+        venueId,
+        venueName: venue.name,
+        lat: Number(venue.lat),
+        lng: Number(venue.lng),
+        sessions: sessions.map((s) => ({
+          id: s.id,
+          status: s.status,
+          truck: { id: s.truck.id, name: s.truck.name },
+        })),
+        liveCount,
+        totalCount: sessions.length,
+      })
+    }
+
+    return groups
+  }, [sessionsByVenue])
+
+  // Use Supercluster for proximity clustering
+  const { clusters, getClusterExpansionZoom } = useSupercluster({
+    points: venueGroups,
+    bounds: mapBounds,
+    zoom: mapZoom,
+  })
+
   const clusterVenue = clusterVenueId
     ? filteredSessions.find((s) => s.venue?.id === clusterVenueId)?.venue ?? null
     : null
@@ -104,6 +144,17 @@ export function LiveMap({ userId }: LiveMapProps) {
     setClusterDrawerOpen(false)
     setTimeout(() => setClusterVenueId(null), 300)
   }, [])
+
+  // Handle proximity cluster click — zoom to expand
+  const handleProximityClusterClick = useCallback((clusterId: number, lat: number, lng: number) => {
+    if (!mapRef.current) return
+    const expansionZoom = getClusterExpansionZoom(clusterId)
+    mapRef.current.flyTo({
+      center: [lng, lat],
+      zoom: Math.min(expansionZoom + 1.5, 17),
+      duration: 500,
+    })
+  }, [getClusterExpansionZoom])
 
   const handleFitTrucks = useCallback(() => {
     if (!mapRef.current || filteredSessions.length === 0) return
@@ -214,10 +265,58 @@ export function LiveMap({ userId }: LiveMapProps) {
           style={{ width: '100%', height: '100%' }}
           mapStyle="mapbox://styles/julbateman/cmnudmdsw007701s7gr9n7905"
           onRotate={(e) => setBearing(e.viewState.bearing)}
+          onMove={(e) => {
+            const bounds = e.target.getBounds()
+            if (bounds) {
+              setMapBounds([
+                bounds.getWest(),
+                bounds.getSouth(),
+                bounds.getEast(),
+                bounds.getNorth(),
+              ])
+            }
+            setMapZoom(e.viewState.zoom)
+          }}
+          onLoad={(e) => {
+            const bounds = e.target.getBounds()
+            if (bounds) {
+              setMapBounds([
+                bounds.getWest(),
+                bounds.getSouth(),
+                bounds.getEast(),
+                bounds.getNorth(),
+              ])
+            }
+          }}
           onClick={() => handleCloseDrawer()}
         >
-          {/* Truck pins — single or clustered by venue */}
-          {Object.entries(sessionsByVenue).map(([venueKey, venueSessions]) => {
+          {/* Truck pins — with proximity clustering */}
+          {clusters.map((cluster) => {
+            const [lng, lat] = cluster.geometry.coordinates
+            const props = cluster.properties
+
+            // Proximity cluster (multiple venue groups nearby)
+            if (props.cluster === true) {
+              const { cluster_id, totalTrucks, liveCount } = props
+              return (
+                <ProximityClusterPin
+                  key={`cluster-${cluster_id}`}
+                  latitude={lat}
+                  longitude={lng}
+                  totalTrucks={totalTrucks}
+                  liveCount={liveCount}
+                  onClick={() => handleProximityClusterClick(cluster_id, lat, lng)}
+                />
+              )
+            }
+
+            // Individual venue group (not clustered with others)
+            const venueGroup = props.venueGroup
+            const venueSessions = sessionsByVenue[venueGroup.venueId] ?? []
+
+            if (venueSessions.length === 0) return null
+
+            // Single truck at venue
             if (venueSessions.length === 1) {
               return (
                 <TruckPin
@@ -227,11 +326,14 @@ export function LiveMap({ userId }: LiveMapProps) {
                 />
               )
             }
+
+            // Multiple trucks at same venue
             const venue = venueSessions[0].venue
             if (!venue) return null
+
             return (
               <VenueClusterPin
-                key={venueKey}
+                key={venueGroup.venueId}
                 venue={venue}
                 sessions={venueSessions}
                 onClick={() => handleClusterClick(venue.id)}
