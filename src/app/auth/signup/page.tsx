@@ -201,6 +201,13 @@ export default function SignupPage() {
             Sign in
           </Link>
         </p>
+
+        <Link
+          href="/"
+          className="mt-4 block text-center text-sm text-clay hover:text-charcoal"
+        >
+          ← Just browse the map
+        </Link>
       </div>
     </main>
   )
