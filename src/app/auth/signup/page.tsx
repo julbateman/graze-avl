@@ -22,59 +22,71 @@ export default function SignupPage() {
     setLoading(true)
     setError(null)
 
-    // Sign up without email confirmation (we handle it ourselves for owners)
-    const { data, error: signUpError } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: {
-          role,
-          display_name: displayName,
+    try {
+      // Sign up without email confirmation (we handle it ourselves for owners)
+      const { data, error: signUpError } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            role,
+            display_name: displayName,
+          },
         },
-        // Don't use Supabase email confirmation
-      },
-    })
+      })
 
-    if (signUpError) {
-      setError(signUpError.message)
+      if (signUpError) {
+        setError(signUpError.message)
+        setLoading(false)
+        return
+      }
+
+      // Check if email confirmation is required (session will be null)
+      if (data.user && !data.session) {
+        setError('Please check your email to confirm your account before signing in.')
+        setLoading(false)
+        return
+      }
+
+      // For customers, sign them in and redirect
+      if (role === 'customer') {
+        // Sign in immediately
+        const { error: signInError } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+        })
+
+        if (signInError) {
+          setError(signInError.message)
+          setLoading(false)
+          return
+        }
+
+        router.push('/')
+        router.refresh()
+        return
+      }
+
+      // For truck_owner/venue, sign in and redirect to dashboard
+      if (data.user && (role === 'truck_owner' || role === 'venue')) {
+        const { error: signInError } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+        })
+
+        if (signInError) {
+          setError(signInError.message)
+          setLoading(false)
+          return
+        }
+
+        router.push('/owner/dashboard')
+        router.refresh()
+      }
+    } catch (err) {
+      console.error('Signup error:', err)
+      setError('Something went wrong. Please try again.')
       setLoading(false)
-      return
-    }
-
-    // For customers, sign them in and redirect
-    if (role === 'customer') {
-      // Sign in immediately
-      const { error: signInError } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      })
-
-      if (signInError) {
-        setError(signInError.message)
-        setLoading(false)
-        return
-      }
-
-      router.push('/')
-      router.refresh()
-      return
-    }
-
-    // For truck_owner/venue, sign in and redirect to dashboard
-    if (data.user && (role === 'truck_owner' || role === 'venue')) {
-      const { error: signInError } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      })
-
-      if (signInError) {
-        setError(signInError.message)
-        setLoading(false)
-        return
-      }
-
-      router.push('/owner/dashboard')
-      router.refresh()
     }
   }
 
