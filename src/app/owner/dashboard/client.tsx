@@ -69,6 +69,9 @@ export function OwnerDashboardClient({
         .then(() => {
           router.refresh()
         })
+        .catch((err: Error) => {
+          console.error('Failed to auto-close expired session:', err)
+        })
     }
   }, [])
 

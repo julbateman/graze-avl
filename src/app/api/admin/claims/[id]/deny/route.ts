@@ -61,9 +61,9 @@ export async function POST(
       )
     }
 
-    // Update claim status
+    // Update claim status - only if still pending (prevents race condition)
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { error: updateError } = await (adminSupabase as any)
+    const { data: updatedClaim, error: updateError } = await (adminSupabase as any)
       .from('truck_claim_requests')
       .update({
         status: 'denied',
@@ -72,12 +72,14 @@ export async function POST(
         reviewed_by: user.id,
       })
       .eq('id', claimId)
+      .eq('status', 'pending')
+      .select()
+      .single()
 
-    if (updateError) {
-      console.error('Error updating claim:', updateError)
+    if (updateError || !updatedClaim) {
       return NextResponse.json(
-        { error: 'Failed to update claim status' },
-        { status: 500 }
+        { error: 'Claim has already been processed' },
+        { status: 400 }
       )
     }
 

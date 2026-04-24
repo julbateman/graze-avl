@@ -72,7 +72,6 @@ export async function POST(
     // - Existing user: magic link (just logs them in)
     // - New user: invite link (creates account + set password)
     const linkType = userExists ? 'magiclink' : 'invite'
-    console.log(`User ${userExists ? 'exists' : 'does not exist'}, using ${linkType}`)
 
     const { data: linkData, error: linkError } = await adminSupabase.auth.admin.generateLink({
       type: linkType,
@@ -97,15 +96,13 @@ export async function POST(
     }
 
     // The link data contains the hashed token, we need to construct the full URL
-    console.log('Link data properties:', JSON.stringify(linkData.properties))
     const authLink = linkData.properties.hashed_token
       ? `${appUrl}/auth/callback?token_hash=${linkData.properties.hashed_token}&type=${linkType}&claim_id=${claimId}&truck_id=${claim.truck_id}`
       : linkData.properties.action_link
-    console.log('Generated auth link:', authLink)
 
-    // Update claim status
+    // Update claim status - only if still pending (prevents race condition)
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { error: updateError } = await (adminSupabase as any)
+    const { data: updatedClaim, error: updateError } = await (adminSupabase as any)
       .from('truck_claim_requests')
       .update({
         status: 'approved',
@@ -113,12 +110,14 @@ export async function POST(
         reviewed_by: user.id,
       })
       .eq('id', claimId)
+      .eq('status', 'pending')
+      .select()
+      .single()
 
-    if (updateError) {
-      console.error('Error updating claim:', updateError)
+    if (updateError || !updatedClaim) {
       return NextResponse.json(
-        { error: 'Failed to update claim status' },
-        { status: 500 }
+        { error: 'Claim has already been processed' },
+        { status: 400 }
       )
     }
 
@@ -126,17 +125,12 @@ export async function POST(
     let emailSent = false
     let emailError: string | null = null
     try {
-      console.log('Attempting to send approval email to:', claim.claimant_email)
-
       // Render React component to HTML
-      console.log('Rendering email with authLink:', authLink)
       const emailHtml = await render(ClaimApprovedEmail({
         claimantName: claim.claimant_name,
         truckName: claim.truck?.name || 'your truck',
         magicLink: authLink || '',
       }))
-      console.log('Email HTML contains href:', emailHtml.includes('href='))
-      console.log('Email HTML snippet:', emailHtml.substring(0, 500))
 
       const emailResult = await resend.emails.send({
         from: FROM_EMAIL,
@@ -144,20 +138,14 @@ export async function POST(
         subject: getClaimApprovedSubject(),
         html: emailHtml,
       })
-      console.log('Resend response:', JSON.stringify(emailResult))
       emailSent = !emailResult.error && emailResult.data !== null
       if (emailResult.error) {
         emailError = JSON.stringify(emailResult.error)
-        console.error('Resend error:', emailResult.error)
       } else if (!emailResult.data) {
         emailError = 'No data returned from Resend - API key may not be configured'
-        console.error('Resend returned no data - likely missing API key')
-      } else {
-        console.log('Email sent successfully, id:', emailResult.data.id)
       }
     } catch (err) {
       emailError = err instanceof Error ? err.message : 'Unknown error'
-      console.error('Error sending approval email:', err)
     }
 
     // Return detailed status so admin knows what happened

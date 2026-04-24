@@ -82,13 +82,20 @@ export function ScheduleManager({ truck, initialSchedules }: Props) {
 
   const handleDeleteSchedule = async (scheduleId: string) => {
     setDeleting(scheduleId)
-    await fetch('/api/owner/schedules', {
-      method: 'DELETE',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ schedule_id: scheduleId, truck_id: truck.id }),
-    })
-    setSchedules((prev) => prev.filter((s) => s.id !== scheduleId))
-    setDeleting(null)
+    try {
+      const response = await fetch('/api/owner/schedules', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ schedule_id: scheduleId, truck_id: truck.id }),
+      })
+      if (response.ok) {
+        setSchedules((prev) => prev.filter((s) => s.id !== scheduleId))
+      }
+    } catch (err) {
+      console.error('Failed to delete schedule:', err)
+    } finally {
+      setDeleting(null)
+    }
   }
 
   const formatTime = (t: string) => {

@@ -70,13 +70,33 @@ export function GoLiveModal({ truck, onSuccess, onClose }: GoLiveModalProps) {
   const handleGoLive = async () => {
     if (!selectedVenue || !endTime) return
 
+    // Validate end time is in the future
+    if (new Date(endTime) <= new Date()) {
+      setError('End time must be in the future')
+      return
+    }
+
     setLoading(true)
     setError(null)
 
-    const now = new Date().toISOString()
-
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const client = supabase as any
+
+    // Check for existing live session
+    const { data: existingSession } = await client
+      .from('truck_sessions')
+      .select('id')
+      .eq('truck_id', truck.id)
+      .eq('status', 'live')
+      .single()
+
+    if (existingSession) {
+      setError('This truck already has an active session. Please end it first.')
+      setLoading(false)
+      return
+    }
+
+    const now = new Date().toISOString()
 
     // Create the session
     const { data: sessionData, error: sessionError } = await client
@@ -100,13 +120,18 @@ export function GoLiveModal({ truck, onSuccess, onClose }: GoLiveModalProps) {
     }
 
     // Update venue appearance count and last_active_at
-    await client
-      .from('venues')
-      .update({
-        appearance_count: (selectedVenue.appearance_count || 0) + 1,
-        last_active_at: now,
-      })
-      .eq('id', selectedVenue.id)
+    try {
+      await client
+        .from('venues')
+        .update({
+          appearance_count: (selectedVenue.appearance_count || 0) + 1,
+          last_active_at: now,
+        })
+        .eq('id', selectedVenue.id)
+    } catch (err) {
+      // Non-critical - session created successfully, just log venue update failure
+      console.error('Failed to update venue stats:', err)
+    }
 
     onSuccess(sessionData as SessionWithVenue)
   }
