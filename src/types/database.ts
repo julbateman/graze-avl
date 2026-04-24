@@ -59,6 +59,8 @@ export interface Database {
           recommend_count: number
           claimed: boolean
           seeded_by: string | null
+          verified: boolean
+          hidden: boolean
           created_at: string
         }
         Insert: {
@@ -75,6 +77,8 @@ export interface Database {
           recommend_count?: number
           claimed?: boolean
           seeded_by?: string | null
+          verified?: boolean
+          hidden?: boolean
           created_at?: string
         }
         Update: {
@@ -91,6 +95,8 @@ export interface Database {
           recommend_count?: number
           claimed?: boolean
           seeded_by?: string | null
+          verified?: boolean
+          hidden?: boolean
           created_at?: string
         }
       }
@@ -106,6 +112,8 @@ export interface Database {
           claimed_by: string | null
           appearance_count: number
           last_active_at: string | null
+          verified: boolean
+          hidden: boolean
           created_at: string
         }
         Insert: {
@@ -119,6 +127,8 @@ export interface Database {
           claimed_by?: string | null
           appearance_count?: number
           last_active_at?: string | null
+          verified?: boolean
+          hidden?: boolean
           created_at?: string
         }
         Update: {
@@ -132,6 +142,8 @@ export interface Database {
           claimed_by?: string | null
           appearance_count?: number
           last_active_at?: string | null
+          verified?: boolean
+          hidden?: boolean
           created_at?: string
         }
       }

@@ -62,6 +62,7 @@ export function VenuePicker({ onSelect }: VenuePickerProps) {
           .from('venues')
           .select('*')
           .in('id', venueIds.slice(0, 5))
+          .eq('hidden', false)
 
         if (venues) {
           setRecentVenues(venues as Venue[])
@@ -73,6 +74,7 @@ export function VenuePicker({ onSelect }: VenuePickerProps) {
     const { data: popular } = await client
       .from('venues')
       .select('*')
+      .eq('hidden', false)
       .order('appearance_count', { ascending: false })
       .limit(10)
 
@@ -88,6 +90,7 @@ export function VenuePicker({ onSelect }: VenuePickerProps) {
     const { data } = await (supabase as any)
       .from('venues')
       .select('*')
+      .eq('hidden', false)
       .ilike('name', `%${query}%`)
       .limit(10)
 

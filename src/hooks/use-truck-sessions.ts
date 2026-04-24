@@ -44,12 +44,16 @@ export function useTruckSessions(filter: FilterMode = 'all') {
       const { data, error: fetchError } = await query
       if (fetchError) throw fetchError
 
-      // Filter out sessions that have passed their end time
+      // Filter out sessions that have passed their end time or have hidden trucks
       // Also promote scheduled -> live on client side if start time has passed
       const validSessions = (data as SessionWithDetails[])
         .filter((session) => {
-          const endsAt = new Date(session.ends_at)
+          // Filter out hidden trucks
+          if (session.truck?.hidden) return false
+          // Filter out hidden venues
+          if (session.venue?.hidden) return false
           // Keep if ends_at is in the future
+          const endsAt = new Date(session.ends_at)
           return endsAt > now
         })
         .map((session) => {
