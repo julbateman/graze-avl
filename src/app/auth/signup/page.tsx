@@ -127,6 +127,14 @@ export default function SignupPage() {
               </button>
             </div>
             {/* Venue role exists but is waitlist-only in MVP */}
+            {role === 'truck_owner' && (
+              <p className="mt-2 text-xs text-clay">
+                Think we already added your truck?{' '}
+                <Link href="/claim" className="text-amber hover:text-amber/80 font-semibold">
+                  Search & claim it
+                </Link>
+              </p>
+            )}
           </div>
 
           <div>

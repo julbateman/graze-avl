@@ -210,6 +210,12 @@ export function OwnerDashboardClient({
             >
               Add My Truck
             </button>
+            <p className="mt-4 text-sm text-clay">
+              Think we already added your truck?{' '}
+              <Link href="/claim" className="text-amber hover:text-amber/80 font-semibold">
+                Search & claim it
+              </Link>
+            </p>
           </div>
         )}
 
