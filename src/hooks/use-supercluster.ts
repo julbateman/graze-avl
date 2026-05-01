@@ -107,7 +107,18 @@ export function useSupercluster({
   const clusters = useMemo(() => {
     if (!bounds) return geoJsonPoints as ClusterOrPoint[]
 
-    const rawClusters = supercluster.getClusters(bounds, Math.floor(zoom))
+    // Expand bounds significantly to catch points near edges
+    // This fixes a Supercluster edge case where points on the boundary are excluded
+    const lngBuffer = (bounds[2] - bounds[0]) * 0.1
+    const latBuffer = (bounds[3] - bounds[1]) * 0.1
+    const expandedBounds: BBox = [
+      bounds[0] - lngBuffer,
+      bounds[1] - latBuffer,
+      bounds[2] + lngBuffer,
+      bounds[3] + latBuffer,
+    ]
+
+    const rawClusters = supercluster.getClusters(expandedBounds, Math.floor(zoom))
 
     return rawClusters.map((cluster) => {
       if (cluster.properties.cluster) {
