@@ -95,10 +95,24 @@ export async function POST(
       )
     }
 
-    // The link data contains the hashed token, we need to construct the full URL
-    const authLink = linkData.properties.hashed_token
-      ? `${appUrl}/auth/callback?token_hash=${linkData.properties.hashed_token}&type=${linkType}&claim_id=${claimId}&truck_id=${claim.truck_id}`
-      : linkData.properties.action_link
+    // Construct the auth link - always include claim params
+    // If we have hashed_token, build the URL ourselves
+    // If using action_link from Supabase, append our params to it
+    let authLink: string
+    if (linkData.properties.hashed_token) {
+      authLink = `${appUrl}/auth/callback?token_hash=${linkData.properties.hashed_token}&type=${linkType}&claim_id=${claimId}&truck_id=${claim.truck_id}`
+    } else if (linkData.properties.action_link) {
+      // Append our custom params to Supabase's action_link
+      const actionUrl = new URL(linkData.properties.action_link)
+      actionUrl.searchParams.set('claim_id', claimId)
+      actionUrl.searchParams.set('truck_id', claim.truck_id)
+      authLink = actionUrl.toString()
+    } else {
+      return NextResponse.json(
+        { error: 'Failed to generate auth link' },
+        { status: 500 }
+      )
+    }
 
     // Update claim status - only if still pending (prevents race condition)
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

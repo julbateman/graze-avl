@@ -63,17 +63,39 @@ function SetPasswordForm() {
     }
 
     // Complete the claim flow via API (uses admin client for RLS)
+    let claimSuccess = false
     if (claimId && truckId) {
-      const claimResponse = await fetch('/api/claim/complete', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ claimId, truckId }),
-      })
+      try {
+        const claimResponse = await fetch('/api/claim/complete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ claimId, truckId }),
+        })
 
-      if (!claimResponse.ok) {
-        const data = await claimResponse.json()
-        console.error('Claim error:', data.error)
-        // Continue to dashboard anyway - they can sort it out there
+        if (claimResponse.ok) {
+          claimSuccess = true
+        } else {
+          const data = await claimResponse.json()
+          console.error('Claim error:', data.error)
+          // Show warning but don't block - account is set up, they can contact support
+          setError(`Account created, but there was an issue claiming your truck: ${data.error}. Please contact support.`)
+          setLoading(false)
+          // Still redirect after a delay so they can read the message
+          setTimeout(() => {
+            router.push('/owner/dashboard')
+            router.refresh()
+          }, 3000)
+          return
+        }
+      } catch (err) {
+        console.error('Network error claiming truck:', err)
+        setError('Account created, but there was a network error claiming your truck. Please contact support.')
+        setLoading(false)
+        setTimeout(() => {
+          router.push('/owner/dashboard')
+          router.refresh()
+        }, 3000)
+        return
       }
     }
 
