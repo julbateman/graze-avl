@@ -377,7 +377,7 @@ export function LiveMap({ userId }: LiveMapProps) {
         )}
       </div>
 
-      {/* Bottom bar — filter + list toggle only */}
+      {/* Bottom bar — filter + list toggle + suggest link */}
       <div style={{
         padding: '12px 16px',
         paddingBottom: 'calc(12px + env(safe-area-inset-bottom, 0px))',
@@ -391,6 +391,14 @@ export function LiveMap({ userId }: LiveMapProps) {
           onListView={() => setIsListView(true)}
           isListView={isListView}
         />
+        <div className="mt-2 text-center">
+          <a
+            href="/suggest"
+            className="text-xs text-clay hover:text-amber underline underline-offset-2 transition-colors"
+          >
+            Got a favorite we're missing? Put it on the map
+          </a>
+        </div>
       </div>
 
       {/* Truck drawer */}

@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { SeedClient } from './client'
 
@@ -23,7 +24,9 @@ export default async function SeedPage() {
         Seed Trucks
       </h1>
 
-      <SeedClient venues={venues || []} unclaimedTrucks={unclaimedTrucks || []} />
+      <Suspense fallback={<div className="text-clay">Loading...</div>}>
+        <SeedClient venues={venues || []} unclaimedTrucks={unclaimedTrucks || []} />
+      </Suspense>
     </div>
   )
 }

@@ -1,11 +1,12 @@
 'use client'
 
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useState, useEffect } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import type { Truck, Venue } from '@/types/database'
 import { ScheduleModal } from '@/components/admin/schedule-modal'
 import { VenueForm } from '@/components/admin/venue-form'
 import { TruckIcon } from '@/components/icons/truck-icon'
+import { createClient } from '@/lib/supabase/client'
 
 type SeedClientProps = {
   venues: Venue[]
@@ -14,13 +15,15 @@ type SeedClientProps = {
 
 export function SeedClient({ venues: initialVenues, unclaimedTrucks }: SeedClientProps) {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const supabase = createClient()
   const [schedulingTruck, setSchedulingTruck] = useState<Truck | null>(null)
 
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
 
-  // Form state
+  // Form state - initialize from URL params if present
   const [name, setName] = useState('')
   const [cuisineType, setCuisineType] = useState('')
   const [description, setDescription] = useState('')
@@ -28,6 +31,18 @@ export function SeedClient({ venues: initialVenues, unclaimedTrucks }: SeedClien
   const [websiteUrl, setWebsiteUrl] = useState('')
   const [selectedVenueId, setSelectedVenueId] = useState<string>('')
   const [venues, setVenues] = useState(initialVenues)
+  const [suggestionId, setSuggestionId] = useState<string | null>(null)
+
+  // Pre-fill from URL params (from suggestion flow)
+  useEffect(() => {
+    const nameParam = searchParams.get('name')
+    const websiteParam = searchParams.get('website')
+    const suggestionIdParam = searchParams.get('suggestion_id')
+
+    if (nameParam) setName(nameParam)
+    if (websiteParam) setWebsiteUrl(websiteParam)
+    if (suggestionIdParam) setSuggestionId(suggestionIdParam)
+  }, [searchParams])
 
   // New venue form
   const [showNewVenue, setShowNewVenue] = useState(false)
@@ -64,6 +79,18 @@ export function SeedClient({ venues: initialVenues, unclaimedTrucks }: SeedClien
 
       setSuccess(true)
 
+      // Mark suggestion as added if this came from a suggestion
+      if (suggestionId) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        await (supabase as any)
+          .from('truck_suggestions')
+          .update({
+            status: 'added',
+            reviewed_at: new Date().toISOString(),
+          })
+          .eq('id', suggestionId)
+      }
+
       // Reset form
       setName('')
       setCuisineType('')
@@ -71,6 +98,7 @@ export function SeedClient({ venues: initialVenues, unclaimedTrucks }: SeedClien
       setPhotoUrl('')
       setWebsiteUrl('')
       setSelectedVenueId('')
+      setSuggestionId(null)
 
       // Refresh the page to show the new truck
       router.refresh()

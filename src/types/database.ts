@@ -3,6 +3,7 @@ export type VenueCategory = 'brewery' | 'park' | 'parking_lot' | 'event_space' |
 export type SessionStatus = 'scheduled' | 'live' | 'closed' | 'expired'
 export type Sentiment = 'recommend' | 'not_recommend'
 export type ClaimStatus = 'pending' | 'approved' | 'denied'
+export type SuggestionStatus = 'pending' | 'dismissed' | 'added'
 
 export type Json =
   | string
@@ -370,6 +371,44 @@ export interface Database {
           reviewed_by?: string | null
         }
       }
+      truck_suggestions: {
+        Row: {
+          id: string
+          user_id: string
+          truck_name: string
+          social_handle: string | null
+          website_url: string | null
+          usual_location: string | null
+          status: SuggestionStatus
+          created_at: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          truck_name: string
+          social_handle?: string | null
+          website_url?: string | null
+          usual_location?: string | null
+          status?: SuggestionStatus
+          created_at?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          truck_name?: string
+          social_handle?: string | null
+          website_url?: string | null
+          usual_location?: string | null
+          status?: SuggestionStatus
+          created_at?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+        }
+      }
     }
     Views: {
       [_ in never]: never
@@ -383,6 +422,7 @@ export interface Database {
       session_status: SessionStatus
       sentiment: Sentiment
       claim_status: ClaimStatus
+      suggestion_status: SuggestionStatus
     }
   }
 }
@@ -408,8 +448,14 @@ export type TruckSessionWithDetails = TruckSession & {
 }
 
 export type TruckClaimRequest = Database['public']['Tables']['truck_claim_requests']['Row']
+export type TruckSuggestion = Database['public']['Tables']['truck_suggestions']['Row']
 
 // Claim request with truck details for admin dashboard
 export type TruckClaimRequestWithTruck = TruckClaimRequest & {
   truck: Truck
+}
+
+// Suggestion with suggester profile for admin dashboard
+export type TruckSuggestionWithProfile = TruckSuggestion & {
+  profile: Profile
 }

@@ -10,6 +10,12 @@ export default async function AdminDashboard() {
     .select('*', { count: 'exact', head: true })
     .eq('status', 'pending')
 
+  // Get pending suggestions count
+  const { count: pendingSuggestionsCount } = await supabase
+    .from('truck_suggestions')
+    .select('*', { count: 'exact', head: true })
+    .eq('status', 'pending')
+
   // Get total trucks and unclaimed trucks counts
   const { count: totalTrucksCount } = await supabase
     .from('trucks')
@@ -26,7 +32,7 @@ export default async function AdminDashboard() {
         Admin Dashboard
       </h1>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
         {/* Pending Claims */}
         <Link
           href="/admin/claims"
@@ -37,6 +43,20 @@ export default async function AdminDashboard() {
             {pendingClaimsCount ?? 0}
           </p>
           {(pendingClaimsCount ?? 0) > 0 && (
+            <span className="inline-block text-xs text-amber bg-amber/10 px-2 py-1 rounded mt-2 font-medium">Needs attention</span>
+          )}
+        </Link>
+
+        {/* Pending Suggestions */}
+        <Link
+          href="/admin/suggestions"
+          className="bg-white rounded-xl p-4 border border-clay/20 hover:border-amber transition-colors"
+        >
+          <p className="text-sm text-clay">Suggestions</p>
+          <p className="text-3xl font-semibold text-charcoal mt-1">
+            {pendingSuggestionsCount ?? 0}
+          </p>
+          {(pendingSuggestionsCount ?? 0) > 0 && (
             <span className="inline-block text-xs text-amber bg-amber/10 px-2 py-1 rounded mt-2 font-medium">Needs attention</span>
           )}
         </Link>
@@ -78,6 +98,12 @@ export default async function AdminDashboard() {
             className="px-4 py-2 bg-amber text-cream rounded-lg font-semibold hover:bg-amber/90"
           >
             Review Claims
+          </Link>
+          <Link
+            href="/admin/suggestions"
+            className="px-4 py-2 bg-amber text-cream rounded-lg font-semibold hover:bg-amber/90"
+          >
+            Review Suggestions
           </Link>
           <Link
             href="/admin/seed"
