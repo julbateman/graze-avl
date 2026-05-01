@@ -71,9 +71,21 @@ export default async function HomePage() {
               >
                 Profile
               </Link>
+              <Link
+                href="/contact"
+                className="text-sm font-semibold text-clay hover:text-charcoal"
+              >
+                Contact Us
+              </Link>
             </>
           ) : (
             <>
+              <Link
+                href="/contact"
+                className="text-sm font-semibold text-clay hover:text-charcoal"
+              >
+                Contact Us
+              </Link>
               <Link
                 href="/auth/login"
                 className="text-sm font-semibold text-clay hover:text-charcoal"

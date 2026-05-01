@@ -117,6 +117,13 @@ function LoginForm() {
         >
           &lt; Just browse the map
         </Link>
+
+        <Link
+          href="/contact"
+          className="mt-2 block text-center text-sm text-clay hover:text-charcoal"
+        >
+          Contact us
+        </Link>
       </div>
     </main>
   )
