@@ -18,6 +18,7 @@ export function SeedClient({ venues: initialVenues, unclaimedTrucks }: SeedClien
   const searchParams = useSearchParams()
   const supabase = createClient()
   const [schedulingTruck, setSchedulingTruck] = useState<Truck | null>(null)
+  const [copiedId, setCopiedId] = useState<string | null>(null)
 
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -43,6 +44,13 @@ export function SeedClient({ venues: initialVenues, unclaimedTrucks }: SeedClien
     if (websiteParam) setWebsiteUrl(websiteParam)
     if (suggestionIdParam) setSuggestionId(suggestionIdParam)
   }, [searchParams])
+
+  const copyClaimLink = async (truckId: string) => {
+    const url = `${window.location.origin}/claim/${truckId}`
+    await navigator.clipboard.writeText(url)
+    setCopiedId(truckId)
+    setTimeout(() => setCopiedId(null), 2000)
+  }
 
   // New venue form
   const [showNewVenue, setShowNewVenue] = useState(false)
@@ -284,14 +292,17 @@ export function SeedClient({ venues: initialVenues, unclaimedTrucks }: SeedClien
                 </div>
                 <div className="flex items-center gap-2">
                   <button
+                    onClick={() => copyClaimLink(truck.id)}
+                    className="px-3 py-1 border border-clay/30 text-clay rounded text-sm font-medium hover:border-amber hover:text-amber"
+                  >
+                    {copiedId === truck.id ? 'Copied!' : 'Copy link'}
+                  </button>
+                  <button
                     onClick={() => setSchedulingTruck(truck)}
                     className="px-3 py-1 bg-sage text-cream rounded text-sm font-medium hover:bg-sage/90"
                   >
                     Schedule
                   </button>
-                  <span className="text-xs text-amber bg-amber/10 px-2 py-1 rounded">
-                    Unclaimed
-                  </span>
                 </div>
               </div>
             ))}

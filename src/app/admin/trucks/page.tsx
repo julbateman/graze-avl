@@ -15,8 +15,16 @@ export default function AdminTrucksPage() {
   const [filter, setFilter] = useState<Filter>('all')
   const [actionLoading, setActionLoading] = useState<string | null>(null)
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null)
+  const [copiedId, setCopiedId] = useState<string | null>(null)
   const supabase = createClient()
   const router = useRouter()
+
+  const copyClaimLink = async (truckId: string) => {
+    const url = `${window.location.origin}/claim/${truckId}`
+    await navigator.clipboard.writeText(url)
+    setCopiedId(truckId)
+    setTimeout(() => setCopiedId(null), 2000)
+  }
 
   useEffect(() => {
     const fetchTrucks = async () => {
@@ -119,7 +127,9 @@ export default function AdminTrucksPage() {
               truck={truck}
               loading={actionLoading === truck.id}
               showDeleteConfirm={deleteConfirm === truck.id}
+              copied={copiedId === truck.id}
               onToggle={(field, value) => handleToggle(truck.id, field, value)}
+              onCopyLink={() => copyClaimLink(truck.id)}
               onDeleteClick={() => setDeleteConfirm(truck.id)}
               onDeleteConfirm={() => handleDelete(truck.id)}
               onDeleteCancel={() => setDeleteConfirm(null)}
@@ -166,13 +176,15 @@ type TruckRowProps = {
   truck: Truck
   loading: boolean
   showDeleteConfirm: boolean
+  copied: boolean
   onToggle: (field: 'verified' | 'hidden', value: boolean) => void
+  onCopyLink: () => void
   onDeleteClick: () => void
   onDeleteConfirm: () => void
   onDeleteCancel: () => void
 }
 
-function TruckRow({ truck, loading, onToggle, onDeleteClick }: TruckRowProps) {
+function TruckRow({ truck, loading, copied, onToggle, onCopyLink, onDeleteClick }: TruckRowProps) {
   return (
     <div className="flex items-center gap-4 bg-white rounded-xl border border-clay/20 p-4">
       {/* Photo */}
@@ -216,6 +228,14 @@ function TruckRow({ truck, loading, onToggle, onDeleteClick }: TruckRowProps) {
 
       {/* Status badges */}
       <div className="flex gap-2 flex-shrink-0">
+        {!truck.claimed && (
+          <button
+            onClick={onCopyLink}
+            className="text-xs font-medium px-2 py-1 rounded border border-clay/30 text-clay hover:border-amber hover:text-amber transition-colors"
+          >
+            {copied ? 'Copied!' : 'Copy link'}
+          </button>
+        )}
         {truck.claimed ? (
           <span className="text-xs font-medium text-sage bg-sage/10 px-2 py-1 rounded">
             Claimed
