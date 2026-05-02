@@ -1,11 +1,20 @@
 'use client'
 
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import Link from 'next/link'
 import type { Truck } from '@/types/database'
 
 const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const MAX_SIZE = 5 * 1024 * 1024 // 5MB
+
+type MatchingTruck = {
+  id: string
+  name: string
+  cuisine_type: string | null
+  photo_url: string | null
+  claimed: boolean
+}
 
 type TruckFormProps = {
   truck?: Truck
@@ -19,6 +28,11 @@ export function TruckForm({ truck, onSuccess, onCancel }: TruckFormProps) {
   const menuFileInputRef = useRef<HTMLInputElement>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  // Duplicate detection
+  const [matchingTrucks, setMatchingTrucks] = useState<MatchingTruck[]>([])
+  const [showDuplicateModal, setShowDuplicateModal] = useState(false)
+  const [proceedAnyway, setProceedAnyway] = useState(false)
 
   const [name, setName] = useState(truck?.name || '')
   const [cuisineType, setCuisineType] = useState(truck?.cuisine_type || '')
@@ -38,6 +52,24 @@ export function TruckForm({ truck, onSuccess, onCancel }: TruckFormProps) {
   const [menuFile, setMenuFile] = useState<File | null>(null)
   const [menuPreview, setMenuPreview] = useState<string | null>(truck?.menu_image_url || null)
   const [uploadingMenu, setUploadingMenu] = useState(false)
+
+  // Check for duplicate truck names (only when creating new truck)
+  useEffect(() => {
+    if (truck) return // Don't check when editing
+    if (name.trim().length < 3) {
+      setMatchingTrucks([])
+      return
+    }
+
+    const checkDuplicates = async () => {
+      const response = await fetch(`/api/trucks/check-name?name=${encodeURIComponent(name.trim())}`)
+      const { matches } = await response.json()
+      setMatchingTrucks(matches || [])
+    }
+
+    const timeoutId = setTimeout(checkDuplicates, 500) // Debounce
+    return () => clearTimeout(timeoutId)
+  }, [name, truck])
 
   const handleFileSelect = (file: File) => {
     // Validate type
@@ -155,6 +187,13 @@ export function TruckForm({ truck, onSuccess, onCancel }: TruckFormProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+
+    // Check for duplicates before creating (not when editing)
+    if (!truck && matchingTrucks.length > 0 && !proceedAnyway) {
+      setShowDuplicateModal(true)
+      return
+    }
+
     setLoading(true)
     setError(null)
 
@@ -261,6 +300,7 @@ export function TruckForm({ truck, onSuccess, onCancel }: TruckFormProps) {
   }
 
   return (
+    <>
     <form onSubmit={handleSubmit} className="bg-cream rounded-xl border border-clay/20 p-6">
       <h2 className="text-lg font-semibold text-charcoal mb-4">
         {truck ? 'Edit Your Truck' : 'Add Your Truck'}
@@ -482,6 +522,92 @@ export function TruckForm({ truck, onSuccess, onCancel }: TruckFormProps) {
           {loading ? 'Saving...' : truck ? 'Save Changes' : 'Create Truck'}
         </button>
       </div>
+
+      {/* Inline duplicate warning */}
+      {!truck && matchingTrucks.length > 0 && !proceedAnyway && (
+        <div className="mt-4 p-3 bg-amber/10 border border-amber/30 rounded-lg">
+          <p className="text-sm text-charcoal font-medium mb-1">
+            A truck with a similar name already exists
+          </p>
+          <p className="text-xs text-clay">
+            If this is your truck, you can claim it instead of creating a new one.
+          </p>
+        </div>
+      )}
     </form>
+
+    {/* Duplicate truck modal */}
+    {showDuplicateModal && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
+        <div
+          className="absolute inset-0 bg-charcoal/60"
+          onClick={() => setShowDuplicateModal(false)}
+        />
+        <div className="relative bg-cream rounded-2xl w-full max-w-sm p-6 shadow-xl">
+          <h2 className="text-lg font-semibold text-charcoal mb-2">
+            Is this your truck?
+          </h2>
+          <p className="text-sm text-clay mb-4">
+            We found a truck with a similar name already on Graze:
+          </p>
+
+          <div className="space-y-2 mb-4">
+            {matchingTrucks.map((match) => (
+              <div
+                key={match.id}
+                className="flex items-center gap-3 p-3 bg-white rounded-lg border border-clay/20"
+              >
+                {match.photo_url ? (
+                  <img
+                    src={match.photo_url}
+                    alt={match.name}
+                    className="w-10 h-10 rounded-lg object-cover"
+                  />
+                ) : (
+                  <div className="w-10 h-10 rounded-lg bg-fern/20 flex items-center justify-center text-clay text-lg">
+                    🚚
+                  </div>
+                )}
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold text-charcoal text-sm truncate">
+                    {match.name}
+                  </p>
+                  {match.cuisine_type && (
+                    <p className="text-xs text-clay truncate">{match.cuisine_type}</p>
+                  )}
+                </div>
+                {!match.claimed && (
+                  <Link
+                    href={`/claim/${match.id}`}
+                    className="px-3 py-1.5 bg-sage text-cream text-xs font-semibold rounded-lg hover:bg-sage/90"
+                  >
+                    Claim
+                  </Link>
+                )}
+              </div>
+            ))}
+          </div>
+
+          <div className="space-y-2">
+            <button
+              onClick={() => {
+                setProceedAnyway(true)
+                setShowDuplicateModal(false)
+              }}
+              className="w-full py-2.5 border border-clay/30 text-clay rounded-lg font-semibold hover:bg-clay/5"
+            >
+              This is a different truck
+            </button>
+            <button
+              onClick={() => setShowDuplicateModal(false)}
+              className="w-full py-2 text-sm text-clay hover:text-charcoal"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
+    </>
   )
 }
