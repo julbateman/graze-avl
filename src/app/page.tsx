@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { Wordmark } from '@/components/wordmark'
 import { LiveMap } from '@/components/map/live-map'
 import { SignOutButton } from '@/components/signout-button'
+import { WelcomeModal } from '@/components/welcome-modal'
 import { ensureScheduledSessionsForToday } from '@/lib/ensure-scheduled-sessions'
 import type { Profile } from '@/types/database'
 
@@ -113,6 +114,9 @@ export default async function HomePage() {
 
       {/* Live Map */}
       <LiveMap userId={user?.id} />
+
+      {/* Welcome modal for new visitors */}
+      <WelcomeModal />
     </main>
   )
 }
