@@ -34,6 +34,16 @@ export function WelcomeModal() {
 
       {/* Modal */}
       <div className="relative bg-cream rounded-2xl w-full max-w-sm p-6 text-center shadow-xl">
+        <button
+          onClick={handleClose}
+          className="absolute top-3 right-3 w-8 h-8 flex items-center justify-center text-clay hover:text-charcoal transition-colors"
+          aria-label="Close"
+        >
+          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+
         <div className="mb-4">
           <Wordmark size="lg" centered />
         </div>
@@ -67,15 +77,13 @@ export function WelcomeModal() {
           >
             Suggest a Truck
           </Link>
-        </div>
 
-        <div className="mt-4 pt-4 border-t border-clay/20">
           <Link
             href="/for-trucks"
             onClick={handleClose}
-            className="text-sm text-clay hover:text-amber transition-colors"
+            className="block w-full py-3 border border-amber text-amber rounded-lg font-semibold hover:bg-amber/10 transition-colors"
           >
-            Own a food truck? <span className="underline underline-offset-2">Get listed</span>
+            Own a Truck? Get Listed
           </Link>
         </div>
 
