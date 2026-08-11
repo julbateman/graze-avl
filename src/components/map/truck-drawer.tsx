@@ -7,6 +7,8 @@ import { createClient } from '@/lib/supabase/client'
 import { useToast } from '@/components/toast'
 import { ClaimTruckModal, ClaimSuccessModal } from '@/components/claim-truck-modal'
 import { TruckIcon } from '@/components/icons/truck-icon'
+import { useUserLocation } from '@/hooks/use-user-location'
+import { RECOMMEND_RADIUS_M, distanceInMeters } from '@/lib/geo'
 
 type TruckDrawerProps = {
   session: SessionWithDetails | null
@@ -43,6 +45,35 @@ export function TruckDrawer({
   const isDragging = useRef(false)
   const supabase = createClient()
   const { showToast } = useToast()
+  const { location: userLocation, permissionDenied: locationDenied } =
+    useUserLocation()
+
+  // Soft location gate: you can only cheer for a truck you're actually at.
+  // Falls open only when we genuinely can't tell (no venue coordinates);
+  // an unknown user location keeps the button disabled.
+  const venueCoords =
+    session?.venue?.lat != null && session?.venue?.lng != null
+      ? { latitude: Number(session.venue.lat), longitude: Number(session.venue.lng) }
+      : null
+
+  const distanceToVenue =
+    userLocation && venueCoords
+      ? distanceInMeters(userLocation, venueCoords)
+      : null
+
+  const isWithinRecommendRadius = venueCoords
+    ? distanceToVenue != null && distanceToVenue <= RECOMMEND_RADIUS_M
+    : true
+
+  const recommendBlockedReason = !venueCoords
+    ? null
+    : locationDenied
+      ? 'Turn on location to recommend this truck'
+      : !userLocation
+        ? 'Finding your location…'
+        : !isWithinRecommendRadius
+          ? 'Get closer to the truck to recommend it'
+          : null
 
   // Check if user is following this truck
   useEffect(() => {
@@ -63,12 +94,19 @@ export function TruckDrawer({
     checkFollow()
   }, [userId, session, supabase])
 
-  // Check if user has already recommended this truck
+  // Check if user has already recommended this truck during this live session.
+  //
+  // Scoped to session_id to match the unique constraint on the table
+  // (customer_id, session_id) and the product rule of one recommendation per
+  // visit. Querying by truck_id instead meant the UI blocked a repeat visitor
+  // forever, and .single() threw once a second row existed.
   useEffect(() => {
     if (!userId || !session) {
       setHasRecommended(false)
       return
     }
+
+    let cancelled = false
 
     const checkRecommendation = async () => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -76,13 +114,17 @@ export function TruckDrawer({
         .from('recommendations')
         .select('id')
         .eq('customer_id', userId)
-        .eq('truck_id', session.truck.id)
-        .single()
+        .eq('session_id', session.id)
+        .maybeSingle()
 
-      setHasRecommended(!!data)
+      if (!cancelled) setHasRecommended(!!data)
     }
 
     checkRecommendation()
+
+    return () => {
+      cancelled = true
+    }
   }, [userId, session, supabase])
 
   // Reset modals and drag state when drawer closes
@@ -146,25 +188,25 @@ export function TruckDrawer({
 
   const handleRecommend = async () => {
     if (!userId || !session || session.status !== 'live') return
+    if (!isWithinRecommendRadius) return
 
     setRecommendLoading(true)
     try {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const client = supabase as any
 
-      // Insert recommendation
-      await client.from('recommendations').insert({
+      const { error } = await client.from('recommendations').insert({
         customer_id: userId,
         truck_id: session.truck.id,
         session_id: session.id,
         sentiment: 'recommend',
       })
 
-      // Update truck's recommend_count
-      await client
-        .from('trucks')
-        .update({ recommend_count: (session.truck.recommend_count || 0) + 1 })
-        .eq('id', session.truck.id)
+      if (error) throw error
+
+      // trucks.recommend_count is maintained by the on_recommendation_created
+      // trigger. Writing it from here too double-counted (and was silently
+      // dropped by RLS, since customers can't update trucks).
 
       setHasRecommended(true)
       showToast('Thanks for the recommendation!')
@@ -422,11 +464,14 @@ export function TruckDrawer({
               </Link>
             )}
 
-            {/* Recommend button - only works for live trucks when logged in */}
+            {/* Recommend button - live trucks, logged in, and nearby */}
             {userId && status === 'live' ? (
               <button
                 onClick={handleRecommend}
-                disabled={recommendLoading || hasRecommended}
+                disabled={
+                  recommendLoading || hasRecommended || !isWithinRecommendRadius
+                }
+                title={recommendBlockedReason ?? undefined}
                 className={`
                   flex-1 py-2.5 rounded-lg font-semibold transition-colors
                   flex items-center justify-center gap-2
@@ -463,6 +508,13 @@ export function TruckDrawer({
               </button>
             )}
           </div>
+
+          {/* Explain a disabled recommend button rather than leaving it dead */}
+          {userId && status === 'live' && !hasRecommended && recommendBlockedReason && (
+            <p className="mt-2 text-xs text-clay text-center">
+              {recommendBlockedReason}
+            </p>
+          )}
 
           {/* Flag section */}
           {userId && status === 'live' && (
