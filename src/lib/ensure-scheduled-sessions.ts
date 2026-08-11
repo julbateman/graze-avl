@@ -69,12 +69,13 @@ export async function ensureScheduledSessionsForToday() {
   if (schedErr || !schedules || schedules.length === 0) return
 
   // --- Step 4: Check which already have a session today ---
+  // Include 'closed' to prevent re-creating sessions that were manually closed
   const { data: existingSessions } = await admin
     .from('truck_sessions')
     .select('truck_id, venue_id, schedule_id, status')
     .gte('starts_at', etDayStartUTC.toISOString())
     .lt('starts_at', etDayEndUTC.toISOString())
-    .in('status', ['live', 'scheduled'])
+    .in('status', ['live', 'scheduled', 'closed'])
 
   // Deduplicate by schedule_id (most reliable) and truck_id:venue_id fallback
   type SessionRow = { truck_id: string; venue_id: string; schedule_id: string | null; status: string }

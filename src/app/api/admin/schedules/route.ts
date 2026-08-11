@@ -24,8 +24,26 @@ export async function POST(request: Request) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const admin = createAdminClient() as any
 
-  // Create one schedule row per day
-  const rows = (days as number[]).map((day_of_week) => ({
+  // Check for existing schedules to prevent duplicates
+  const { data: existing } = await admin
+    .from('truck_schedules')
+    .select('day_of_week')
+    .eq('truck_id', truck_id)
+    .eq('venue_id', venue_id)
+    .eq('start_time', start_time)
+    .eq('end_time', end_time)
+    .eq('is_active', true)
+    .in('day_of_week', days)
+
+  const existingDays = new Set((existing || []).map((e: { day_of_week: number }) => e.day_of_week))
+  const newDays = (days as number[]).filter(d => !existingDays.has(d))
+
+  if (newDays.length === 0) {
+    return NextResponse.json({ error: 'These schedule slots already exist' }, { status: 400 })
+  }
+
+  // Create one schedule row per day (only for days that don't already exist)
+  const rows = newDays.map((day_of_week) => ({
     truck_id,
     venue_id,
     day_of_week,
