@@ -4,7 +4,6 @@ import { Wordmark } from '@/components/wordmark'
 import { LiveMap } from '@/components/map/live-map'
 import { SignOutButton } from '@/components/signout-button'
 import { WelcomeModal } from '@/components/welcome-modal'
-import { ensureScheduledSessionsForToday } from '@/lib/ensure-scheduled-sessions'
 import type { Profile } from '@/types/database'
 
 export default async function HomePage() {
@@ -24,8 +23,9 @@ export default async function HomePage() {
     profile = data as Profile | null
   }
 
-  // Ensure scheduled sessions exist for today
-  await ensureScheduledSessionsForToday()
+  // Session housekeeping runs on a schedule (see /api/cron/cleanup and
+  // vercel.json), not here. Doing it during render meant three admin writes
+  // before every anonymous page load, and no cleanup at all overnight.
 
   // Get live truck count — only current sessions that haven't ended
   const now = new Date().toISOString()

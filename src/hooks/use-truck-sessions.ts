@@ -44,28 +44,20 @@ export function useTruckSessions(filter: FilterMode = 'all') {
       const { data, error: fetchError } = await query
       if (fetchError) throw fetchError
 
-      // Filter out sessions that have passed their end time or have hidden trucks
-      // Also promote scheduled -> live on client side if start time has passed
-      const validSessions = (data as SessionWithDetails[])
-        .filter((session) => {
-          // Filter out hidden trucks
-          if (session.truck?.hidden) return false
-          // Filter out hidden venues
-          if (session.venue?.hidden) return false
-          // Keep if ends_at is in the future
-          const endsAt = new Date(session.ends_at)
-          return endsAt > now
-        })
-        .map((session) => {
-          // Client-side status correction: if scheduled but start time has passed, treat as live
-          if (session.status === 'scheduled') {
-            const startsAt = new Date(session.starts_at)
-            if (now >= startsAt) {
-              return { ...session, status: 'live' as const }
-            }
-          }
-          return session
-        })
+      // Filter out sessions that have passed their end time or have hidden trucks.
+      //
+      // A 'scheduled' session is intentionally left as scheduled even once its
+      // start time has passed. Only the owner tapping "Go live" makes a truck
+      // read as live; the map shows scheduled pins in their own muted state.
+      const validSessions = (data as SessionWithDetails[]).filter((session) => {
+        // Filter out hidden trucks
+        if (session.truck?.hidden) return false
+        // Filter out hidden venues
+        if (session.venue?.hidden) return false
+        // Keep if ends_at is in the future
+        const endsAt = new Date(session.ends_at)
+        return endsAt > now
+      })
 
       setSessions(validSessions)
     } catch (err) {

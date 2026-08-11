@@ -26,13 +26,20 @@ export async function ensureScheduledSessionsForToday() {
     .eq('status', 'live')
     .lt('ends_at', nowUTC.toISOString())
 
-  // --- Step 1b: Promote scheduled sessions to live if start time has passed ---
+  // --- Step 1b: Expire scheduled sessions the owner never confirmed ---
+  //
+  // Deliberately NOT promoting scheduled -> live here. A schedule is a
+  // prediction, not evidence that the truck showed up; showing it as live is
+  // exactly the stale-listing problem the product exists to solve. The owner
+  // confirms via "Go live now" on the dashboard.
+  //
+  // Once the window has fully passed with no confirmation, the session is
+  // expired so it stops appearing on tomorrow's map.
   await admin
     .from('truck_sessions')
-    .update({ status: 'live', went_live_at: nowUTC.toISOString() })
+    .update({ status: 'expired' })
     .eq('status', 'scheduled')
-    .lte('starts_at', nowUTC.toISOString())
-    .gt('ends_at', nowUTC.toISOString())
+    .lt('ends_at', nowUTC.toISOString())
 
   // --- Step 2: Get current ET date for schedule matching ---
   const etFormatter = new Intl.DateTimeFormat('en-US', {
@@ -99,21 +106,33 @@ export async function ensureScheduledSessionsForToday() {
 
       if (endsAt <= nowUTC) return null
 
-      const status = nowUTC >= startsAt ? 'live' : 'scheduled'
-
+      // Always 'scheduled'. Only the owner going live promotes a session, so
+      // a pin never claims a truck is present without the owner saying so.
       return {
         truck_id: s.truck_id,
         venue_id: s.venue_id,
         schedule_id: s.id,
-        status,
+        status: 'scheduled',
         starts_at: startsAt.toISOString(),
         ends_at: endsAt.toISOString(),
-        went_live_at: status === 'live' ? startsAt.toISOString() : null,
+        went_live_at: null,
       }
     })
     .filter(Boolean)
 
   if (toCreate.length > 0) {
-    await admin.from('truck_sessions').insert(toCreate)
+    // Concurrent cleanup runs can race between the read above and this insert.
+    // The unique index on (schedule_id, session_date) from migration 00006
+    // makes the loser a no-op instead of a duplicate pin.
+    const { error } = await admin
+      .from('truck_sessions')
+      .upsert(toCreate, {
+        onConflict: 'schedule_id,session_date',
+        ignoreDuplicates: true,
+      })
+
+    if (error) {
+      console.error('ensureScheduledSessionsForToday: insert failed', error)
+    }
   }
 }
