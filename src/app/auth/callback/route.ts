@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
-import { createAdminClient } from '@/lib/supabase/admin'
+import { completeTruckClaim } from '@/lib/claims'
 import { NextResponse } from 'next/server'
 
 export async function GET(request: Request) {
@@ -53,63 +53,31 @@ export async function GET(request: Request) {
   // Get the authenticated user
   const { data: { user } } = await supabase.auth.getUser()
 
-  // Handle claim flow - associate user with truck
+  // Handle claim flow - associate user with truck.
+  //
+  // claim_id and truck_id arrive as query params, so they are entirely
+  // attacker-controlled. completeTruckClaim re-verifies that the claim exists,
+  // was approved by an admin, points at this truck, and was issued to this
+  // user's email address before transferring any ownership.
   if (user && claimId && truckId) {
     try {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const adminSupabase = createAdminClient() as any
+      const result = await completeTruckClaim({
+        userId: user.id,
+        userEmail: user.email,
+        claimId,
+        truckId,
+        displayName: user.user_metadata?.display_name ?? null,
+      })
 
-      // Update user's role to truck_owner if they're not already
-      type ProfileRole = { role: string }
-      const { data: profile } = await adminSupabase
-        .from('profiles')
-        .select('role')
-        .eq('id', user.id)
-        .single() as { data: ProfileRole | null }
-
-      if (!profile) {
-        // Profile doesn't exist - create it (trigger may have failed)
-        const displayName = user.user_metadata?.display_name || null
-        const { error: createError } = await adminSupabase
-          .from('profiles')
-          .insert({
-            id: user.id,
-            role: 'truck_owner',
-            display_name: displayName,
-          })
-        if (createError) {
-          console.error('Error creating profile:', createError)
-        }
-      } else if (profile.role !== 'truck_owner') {
-        const { error: updateError } = await adminSupabase
-          .from('profiles')
-          .update({ role: 'truck_owner' })
-          .eq('id', user.id)
-        if (updateError) {
-          console.error('Error updating profile role:', updateError)
-        }
+      if (!result.ok) {
+        console.error('Claim rejected during auth callback:', result.error)
       }
 
-      // Update the truck to be owned by this user
-      const { error: truckError, data: updatedTruck } = await adminSupabase
-        .from('trucks')
-        .update({
-          owner_id: user.id,
-          claimed: true,
-        })
-        .eq('id', truckId)
-        .eq('claimed', false) // Only update if not already claimed
-        .select()
-        .single()
-
-      if (truckError || !updatedTruck) {
-        console.error('Error claiming truck:', truckError || 'Truck may already be claimed')
-      }
-
-      // Redirect to owner dashboard
+      // Approved claimants land on their dashboard. A rejected claim still
+      // signed in successfully, so send them to the map rather than an error.
       const forwardedHost = request.headers.get('x-forwarded-host')
       const isLocalEnv = process.env.NODE_ENV === 'development'
-      const redirectUrl = '/owner/dashboard'
+      const redirectUrl = result.ok ? '/owner/dashboard' : '/'
 
       if (isLocalEnv) {
         return NextResponse.redirect(`${origin}${redirectUrl}`)
@@ -120,7 +88,7 @@ export async function GET(request: Request) {
       }
     } catch (error) {
       console.error('Error processing claim:', error)
-      // Still redirect to dashboard, they can sort it out there
+      // Fall through to the normal redirect below.
     }
   }
 
