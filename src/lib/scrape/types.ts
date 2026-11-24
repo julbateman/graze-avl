@@ -71,7 +71,11 @@ export function parseTimeToken(raw: string): string | null {
  */
 export function parseDayExpression(raw: string): number[] {
   const text = raw.toLowerCase().replace(/[–—]/g, '-')
-  const found = DAYS.map((d, i) => ({ d, i })).filter((x) => text.includes(x.d))
+  // Order by where each day appears in the text, not by calendar order, so
+  // "Friday-Sunday" is Fri→Sun rather than Sun→Fri.
+  const found = DAYS.map((d, i) => ({ d, i, at: text.indexOf(d) }))
+    .filter((x) => x.at !== -1)
+    .sort((a, b) => a.at - b.at)
 
   if (found.length === 0) return []
   if (found.length === 1) return [found[0].i]

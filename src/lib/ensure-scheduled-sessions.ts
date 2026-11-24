@@ -1,4 +1,11 @@
 import { createAdminClient } from '@/lib/supabase/admin'
+import {
+  easternDayBoundsUTC,
+  getEasternDay,
+  sessionsToCreate,
+  type ExistingSessionRow,
+  type ScheduleRow,
+} from '@/lib/sessions/schedule-window'
 
 /**
  * 1. Closes any stale live/scheduled sessions from previous days
@@ -41,36 +48,15 @@ export async function ensureScheduledSessionsForToday() {
     .eq('status', 'scheduled')
     .lt('ends_at', nowUTC.toISOString())
 
-  // --- Step 2: Get current ET date for schedule matching ---
-  const etFormatter = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'America/New_York',
-    year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', second: '2-digit',
-    hour12: false,
-  })
-  const parts = Object.fromEntries(
-    etFormatter.formatToParts(nowUTC).map(({ type, value }) => [type, value])
-  )
-  const etYear = parseInt(parts.year)
-  const etMonth = parseInt(parts.month) - 1
-  const etDay = parseInt(parts.day)
-  const etHour = parseInt(parts.hour === '24' ? '0' : parts.hour)
-  const etMinute = parseInt(parts.minute)
-  const etNow = new Date(etYear, etMonth, etDay, etHour, etMinute)
-  const todayDow = etNow.getDay()
-
-  // Determine ET offset (EST=-5h, EDT=-4h)
-  const utcHour = nowUTC.getUTCHours()
-  const offsetHours = (etHour - utcHour + 24) % 24 === 20 ? 4 : 5
-
-  const etDayStartUTC = new Date(Date.UTC(etYear, etMonth, etDay, offsetHours, 0, 0))
-  const etDayEndUTC = new Date(Date.UTC(etYear, etMonth, etDay + 1, offsetHours, 0, 0))
+  // --- Step 2: Today's date in Asheville ---
+  const today = getEasternDay(nowUTC)
+  const { start: etDayStartUTC, end: etDayEndUTC } = easternDayBoundsUTC(today)
 
   // --- Step 3: Get today's schedules ---
   const { data: schedules, error: schedErr } = await admin
     .from('truck_schedules')
     .select('*')
-    .eq('day_of_week', todayDow)
+    .eq('day_of_week', today.dayOfWeek)
     .eq('is_active', true)
 
   if (schedErr || !schedules || schedules.length === 0) return
@@ -84,41 +70,13 @@ export async function ensureScheduledSessionsForToday() {
     .lt('starts_at', etDayEndUTC.toISOString())
     .in('status', ['live', 'scheduled', 'closed'])
 
-  // Deduplicate by schedule_id (most reliable) and truck_id:venue_id fallback
-  type SessionRow = { truck_id: string; venue_id: string; schedule_id: string | null; status: string }
-  const existingScheduleIds = new Set(
-    ((existingSessions ?? []) as SessionRow[]).filter((s: SessionRow) => s.schedule_id).map((s: SessionRow) => s.schedule_id)
+  // --- Step 5: Create missing sessions (see sessionsToCreate for the rules) ---
+  const toCreate = sessionsToCreate(
+    schedules as ScheduleRow[],
+    (existingSessions ?? []) as ExistingSessionRow[],
+    today,
+    nowUTC
   )
-  const existingTruckVenue = new Set(
-    ((existingSessions ?? []) as SessionRow[]).map((s: SessionRow) => `${s.truck_id}:${s.venue_id}`)
-  )
-
-  // --- Step 5: Create missing sessions ---
-  type ScheduleRow = { id: string; truck_id: string; venue_id: string; start_time: string; end_time: string }
-  const toCreate = (schedules as ScheduleRow[])
-    .filter((s: ScheduleRow) => !existingScheduleIds.has(s.id) && !existingTruckVenue.has(`${s.truck_id}:${s.venue_id}`))
-    .map((s: ScheduleRow) => {
-      const [startH, startM] = s.start_time.split(':').map(Number)
-      const [endH, endM] = s.end_time.split(':').map(Number)
-
-      const startsAt = new Date(Date.UTC(etYear, etMonth, etDay, startH + offsetHours, startM, 0))
-      const endsAt = new Date(Date.UTC(etYear, etMonth, etDay, endH + offsetHours, endM, 0))
-
-      if (endsAt <= nowUTC) return null
-
-      // Always 'scheduled'. Only the owner going live promotes a session, so
-      // a pin never claims a truck is present without the owner saying so.
-      return {
-        truck_id: s.truck_id,
-        venue_id: s.venue_id,
-        schedule_id: s.id,
-        status: 'scheduled',
-        starts_at: startsAt.toISOString(),
-        ends_at: endsAt.toISOString(),
-        went_live_at: null,
-      }
-    })
-    .filter(Boolean)
 
   if (toCreate.length > 0) {
     // Concurrent cleanup runs can race between the read above and this insert.

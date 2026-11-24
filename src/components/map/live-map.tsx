@@ -13,7 +13,8 @@ import { ProximityClusterPin } from './proximity-cluster-pin'
 import { MapControls, MapFloatingControls } from './map-controls'
 import { useTruckSessions, type SessionWithDetails } from '@/hooks/use-truck-sessions'
 import { useUserLocation } from '@/hooks/use-user-location'
-import { useSupercluster, type VenueGroup } from '@/hooks/use-supercluster'
+import { useSupercluster } from '@/hooks/use-supercluster'
+import { groupSessionsByVenue } from '@/lib/map/venue-groups'
 import { TruckIcon } from '@/components/icons/truck-icon'
 
 // Asheville, NC
@@ -32,6 +33,7 @@ type LiveMapProps = {
 export function LiveMap({ userId }: LiveMapProps) {
   const mapRef = useRef<MapRef>(null)
   const [filter, setFilter] = useState<FilterMode>('all')
+  const [hasAutoFit, setHasAutoFit] = useState(false)
   const handleFilterChange = useCallback((f: FilterMode) => {
     setFilter(f)
     setHasAutoFit(false)
@@ -50,14 +52,15 @@ export function LiveMap({ userId }: LiveMapProps) {
   const { location, loading: locating, requestLocation } = useUserLocation()
 
   // Filter sessions based on current filter mode
-  const filteredSessions = sessions.filter((session) => {
-    if (filter === 'live') {
-      return session.status === 'live'
-    }
-    return true
-  })
-
-  const [hasAutoFit, setHasAutoFit] = useState(false)
+  //
+  // Memoized so the venue grouping and the cluster index below only rebuild
+  // when the session data changes, not on every render (drawer open, bearing
+  // change, etc.). Previously the grouping was a fresh object each render,
+  // which invalidated every useMemo downstream and rebuilt Supercluster.
+  const filteredSessions = useMemo(
+    () => (filter === 'live' ? sessions.filter((s) => s.status === 'live') : sessions),
+    [sessions, filter]
+  )
 
   // Auto-fit to pins on first load once sessions arrive
   useEffect(() => {
@@ -83,44 +86,18 @@ export function LiveMap({ userId }: LiveMapProps) {
     setHasAutoFit(true)
   }, [filteredSessions, loading, hasAutoFit])
 
-  // Group sessions by venue
-  const sessionsByVenue = filteredSessions.reduce<Record<string, SessionWithDetails[]>>(
-    (acc, session) => {
+  // Full session rows per venue, for the venue drawer.
+  const sessionsByVenue = useMemo(() => {
+    const byVenue: Record<string, SessionWithDetails[]> = {}
+    for (const session of filteredSessions) {
       const key = session.venue?.id ?? `no-venue-${session.id}`
-      if (!acc[key]) acc[key] = []
-      acc[key].push(session)
-      return acc
-    },
-    {}
-  )
-
-  // Convert venue groups to format for Supercluster
-  const venueGroups = useMemo(() => {
-    const groups: VenueGroup[] = []
-
-    for (const [venueId, sessions] of Object.entries(sessionsByVenue)) {
-      const venue = sessions[0].venue
-      if (!venue?.lat || !venue?.lng) continue
-
-      const liveCount = sessions.filter((s) => s.status === 'live').length
-
-      groups.push({
-        venueId,
-        venueName: venue.name,
-        lat: Number(venue.lat),
-        lng: Number(venue.lng),
-        sessions: sessions.map((s) => ({
-          id: s.id,
-          status: s.status,
-          truck: { id: s.truck.id, name: s.truck.name },
-        })),
-        liveCount,
-        totalCount: sessions.length,
-      })
+      ;(byVenue[key] ??= []).push(session)
     }
+    return byVenue
+  }, [filteredSessions])
 
-    return groups
-  }, [sessionsByVenue])
+  // One pin per venue, in the shape Supercluster consumes.
+  const venueGroups = useMemo(() => groupSessionsByVenue(filteredSessions), [filteredSessions])
 
   // Use Supercluster for proximity clustering
   const { clusters, getClusterExpansionZoom } = useSupercluster({
@@ -396,7 +373,7 @@ export function LiveMap({ userId }: LiveMapProps) {
             href="/suggest"
             className="text-xs text-clay hover:text-amber underline underline-offset-2 transition-colors"
           >
-            Got a favorite we're missing? Put it on the map
+            Got a favorite we&apos;re missing? Put it on the map
           </a>
         </div>
       </div>
@@ -429,7 +406,7 @@ function EmptyState({ filter }: { filter: FilterMode }) {
       <>
         <h3 className="font-semibold text-charcoal">Nothing live right now</h3>
         <p className="mt-1 text-sm text-clay">
-          Check back soon or browse what's coming today
+          Check back soon or browse what&apos;s coming today
         </p>
       </>
     )

@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import type { Truck, Venue, TruckSession } from '@/types/database'
+import { isVisibleOnMap } from '@/lib/sessions/visibility'
 
 export type SessionWithDetails = TruckSession & {
   truck: Truck
@@ -49,15 +50,11 @@ export function useTruckSessions(filter: FilterMode = 'all') {
       // A 'scheduled' session is intentionally left as scheduled even once its
       // start time has passed. Only the owner tapping "Go live" makes a truck
       // read as live; the map shows scheduled pins in their own muted state.
-      const validSessions = (data as SessionWithDetails[]).filter((session) => {
-        // Filter out hidden trucks
-        if (session.truck?.hidden) return false
-        // Filter out hidden venues
-        if (session.venue?.hidden) return false
-        // Keep if ends_at is in the future
-        const endsAt = new Date(session.ends_at)
-        return endsAt > now
-      })
+      // Drop hidden trucks/venues and anything past its end time, without
+      // waiting for the cron job (see lib/sessions/visibility.ts).
+      const validSessions = (data as SessionWithDetails[]).filter((session) =>
+        isVisibleOnMap(session, now)
+      )
 
       setSessions(validSessions)
     } catch (err) {
