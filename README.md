@@ -1,36 +1,120 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Graze AVL
 
-## Getting Started
+**A live map of where Asheville's food trucks are right now.**
 
-First, run the development server:
+[![CI](https://github.com/julbateman/graze-avl/actions/workflows/ci.yml/badge.svg)](https://github.com/julbateman/graze-avl/actions/workflows/ci.yml)
+
+**Live:** [graze-avl.com](https://www.graze-avl.com)
+
+<!-- TODO: add a screenshot or short GIF of the map on a phone, e.g. docs/map.png -->
+
+## Why I built it
+
+In Asheville, a food truck's schedule lives in an Instagram story, a brewery's Facebook post, or word of mouth. Customers miss the trucks they love, and trucks lose foot traffic they'd have had if people knew where they were.
+
+Graze collapses that into one map. The whole product rests on one idea: **the map has to be trustworthy.** A sparse map people believe beats a full one they don't. Most of the interesting decisions below come from protecting that.
+
+I built it on my own time as a working product and a place to show how I make engineering and design decisions on a map-based app.
+
+## What it does
+
+- **Customers** open a live map of trucks that are out now or scheduled today, filter to live-only, favorite trucks, and quietly flag a truck that isn't really there.
+- **Truck owners** set a recurring weekly schedule, then go live at a named venue in two taps. Their pin closes itself when the shift ends.
+- **Admins** seed the map with known trucks before launch. Real owners can then claim their truck, with admin approval and a magic-link handoff.
+
+## Stack
+
+| Layer | Choice |
+| --- | --- |
+| App | Next.js 16 (App Router), React 19, TypeScript (strict) |
+| Map | Mapbox GL JS via `react-map-gl`, clustering with `supercluster` |
+| Data | Supabase: Postgres with row-level security, Auth, Realtime, Storage |
+| Styling | Tailwind CSS 4 |
+| Email | Resend + React Email |
+| Hosting | Vercel, including a Vercel Cron job for session cleanup |
+| Quality | Vitest, ESLint, `tsc --noEmit`, GitHub Actions |
+
+## Key decisions
+
+**1. A schedule is a prediction, not proof.** Recurring schedules create *scheduled* sessions, shown as muted pins. Only the owner tapping "Go live" turns a pin live. An earlier version promoted scheduled sessions to live automatically, which was exactly the stale-listing problem the app exists to solve. See [`lib/sessions/schedule-window.ts`](src/lib/sessions/schedule-window.ts).
+
+**2. Stale pins disappear on two layers.** A cron job closes expired sessions every five minutes, and the client also hides any session past its end time without waiting for the job ([`lib/sessions/visibility.ts`](src/lib/sessions/visibility.ts)). Cleanup used to run inside the homepage render, so it ran on every page view and never overnight. It now has its own authenticated cron route.
+
+**3. Cluster by venue first, then by distance.** Three trucks at one brewery become one pin with a count before proximity clustering runs. Cluster pins carry summed live and total counts, so a cluster can say "3 live" without walking its children ([`lib/map/`](src/lib/map/)).
+
+**4. Encouraging by default.** There are no star ratings or written reviews. The planned recommend feature is a growing count, never a percentage, and gated to customers within 300 m of a live truck ([`lib/geo.ts`](src/lib/geo.ts)). Flags never appear publicly, only in admin review.
+
+**5. Security lives in the database.** Row-level security enforces every data rule. Claiming a truck checks five conditions server-side, and the final update is guarded on `claimed = false`, so an approved claim can only be used once ([`lib/claims.ts`](src/lib/claims.ts)). That check replaced an earlier flow that trusted a truck id from the client. In the same review, migration `00005` stopped users from setting `is_admin` on their own profile through the public REST API, by replacing table-wide grants with column grants.
+
+## Tests
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm test          # Vitest, single run
+npm run test:watch
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Unit tests cover the logic the map's trustworthiness depends on:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- **Schedule → session windows.** Eastern-time conversion across EDT and EST, the "still Friday in Asheville after UTC midnight" case, and never creating a pin whose window has already ended.
+- **Map visibility.** Sessions vanish the moment they end, and hidden trucks and venues stay hidden.
+- **Clustering.** Venues merge at city zoom and split at street zoom, counts add up, and edge-of-screen pins don't drop.
+- **Venue grouping.** String coordinates from Postgres numerics, and venues with missing coordinates.
+- **Distance.** The haversine maths and the 300 m gate.
+- **Venue page scraper.** Parsing a saved copy of a brewery's schedule page, plus the defensive cases. These tests caught a bug where "Friday–Sunday" parsed as Sunday through Friday.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The React-free logic lives in `src/lib/`. The hooks and components are thin wrappers around it, which keeps it testable.
 
-## Learn More
+## Running it locally
 
-To learn more about Next.js, take a look at the following resources:
+Requires Node 22+ and a Supabase project (the free tier works).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+cp .env.local.example .env.local   # fill in Mapbox and Supabase keys
+npm install
+npm run dev
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Apply the schema in `supabase/migrations/` in order, then optionally load `supabase/seed.sql`.
 
-## Deploy on Vercel
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | Next.js dev server on :3000 |
+| `npm run lint` | ESLint (Next core-web-vitals and React Compiler rules) |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm test` | Vitest |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+CI runs lint, typecheck, and tests on every push and pull request.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Project layout
+
+```
+src/
+  app/            routes: map, owner dashboard, admin, claim flow, API routes
+  components/     UI; map/ holds the live map, pins, and drawers
+  hooks/          data and map hooks (realtime sessions, clustering, location)
+  lib/            framework-free logic, unit-tested
+    map/          venue grouping and clustering
+    sessions/     schedule windows and visibility rules
+    scrape/       venue schedule page parsers
+supabase/
+  migrations/     schema, RLS policies, security-definer functions
+```
+
+## How I used AI
+
+<!--
+  TODO (Juliette): rewrite this in your own words before publishing.
+  Keep only what is true. Bracketed lines are prompts, not claims.
+-->
+
+I built Graze with Claude (Claude Code) as a pair programmer. I wrote the product spec in `docs/` and `features/` first (the core loop, the data model, and the trust and security rules), then worked through it with Claude.
+
+Claude drafted much of the implementation, the test suite, and the extraction of map and schedule logic into testable modules. I reviewed each change before it merged.
+
+[What did you check or verify yourself? For example: reading each test against the behaviour you wanted, trying the claim flow as a non-owner, checking timezone handling around daylight saving time.]
+
+[Where did you push back on or rewrite what Claude produced?]
+
+## What's next
+
+Near term: the recommendation system, the morning digest and live push notifications, and a Playwright test of the main customer flow.
