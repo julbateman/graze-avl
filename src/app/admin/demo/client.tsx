@@ -30,13 +30,6 @@ export function DemoDashboard() {
   const [error, setError] = useState<string | null>(null)
   const [endingId, setEndingId] = useState<string | null>(null)
 
-  useEffect(() => { loadData() }, [])
-
-  useEffect(() => {
-    if (venueSearch.length >= 2) searchVenues(venueSearch)
-    else setVenueResults([])
-  }, [venueSearch])
-
   const loadData = async () => {
     // Ensure today's scheduled sessions exist before loading
     await fetch('/api/admin/ensure-sessions', { method: 'POST' })
@@ -69,6 +62,15 @@ export function DemoDashboard() {
     const { data } = await (supabase as any).from('venues').select('*').ilike('name', `%${q}%`).limit(10)
     if (data) setVenueResults(data)
   }
+
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- async fetch; state is set after await
+  useEffect(() => { loadData() }, [])
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- async fetch; state is set after await
+    if (venueSearch.length >= 2) searchVenues(venueSearch)
+    else setVenueResults([])
+  }, [venueSearch])
 
   const handleGoLive = async () => {
     if (!selectedTruck || !selectedVenue) return
@@ -109,7 +111,7 @@ export function DemoDashboard() {
       {/* Active sessions */}
       <div>
         <div className="flex items-center justify-between mb-3">
-          <h2 className="text-lg font-semibold text-charcoal">Today's sessions</h2>
+          <h2 className="text-lg font-semibold text-charcoal">Today&apos;s sessions</h2>
           <div className="flex items-center gap-3">
             {liveSessions.length > 0 && (
               <span className="flex items-center gap-1.5 text-xs font-semibold text-sage">

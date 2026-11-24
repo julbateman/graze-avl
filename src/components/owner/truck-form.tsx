@@ -30,7 +30,7 @@ export function TruckForm({ truck, onSuccess, onCancel }: TruckFormProps) {
   const [error, setError] = useState<string | null>(null)
 
   // Duplicate detection
-  const [matchingTrucks, setMatchingTrucks] = useState<MatchingTruck[]>([])
+  const [nameMatches, setMatchingTrucks] = useState<MatchingTruck[]>([])
   const [showDuplicateModal, setShowDuplicateModal] = useState(false)
   const [proceedAnyway, setProceedAnyway] = useState(false)
 
@@ -56,10 +56,7 @@ export function TruckForm({ truck, onSuccess, onCancel }: TruckFormProps) {
   // Check for duplicate truck names (only when creating new truck)
   useEffect(() => {
     if (truck) return // Don't check when editing
-    if (name.trim().length < 3) {
-      setMatchingTrucks([])
-      return
-    }
+    if (name.trim().length < 3) return
 
     const checkDuplicates = async () => {
       const response = await fetch(`/api/trucks/check-name?name=${encodeURIComponent(name.trim())}`)
@@ -70,6 +67,9 @@ export function TruckForm({ truck, onSuccess, onCancel }: TruckFormProps) {
     const timeoutId = setTimeout(checkDuplicates, 500) // Debounce
     return () => clearTimeout(timeoutId)
   }, [name, truck])
+
+  // Derived rather than cleared in the effect: short names never show stale matches.
+  const matchingTrucks = name.trim().length < 3 ? [] : nameMatches
 
   const handleFileSelect = (file: File) => {
     // Validate type

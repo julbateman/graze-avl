@@ -243,7 +243,7 @@ export default function AdminVenuesPage() {
           <div className="relative bg-cream rounded-2xl w-full max-w-sm p-6">
             <h2 className="text-lg font-semibold text-charcoal mb-2">Delete Venue?</h2>
             <p className="text-sm text-clay mb-4">
-              This will permanently delete this venue. If there are active sessions, you'll need to end them first.
+              This will permanently delete this venue. If there are active sessions, you&apos;ll need to end them first.
             </p>
             <div className="flex gap-3">
               <button

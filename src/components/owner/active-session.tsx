@@ -61,7 +61,7 @@ export function ActiveSession({ session, onEnd, loading }: ActiveSessionProps) {
       <div className="flex items-center gap-2 mb-3">
         <span className="flex items-center gap-1.5 text-sm font-semibold text-sage">
           <span className="w-2.5 h-2.5 bg-sage rounded-full animate-pulse" />
-          You're Live!
+          You&apos;re Live!
         </span>
         <span className="text-sm text-clay">{timeLeft}</span>
       </div>
@@ -73,7 +73,7 @@ export function ActiveSession({ session, onEnd, loading }: ActiveSessionProps) {
         )}
         <p className="text-sm text-clay">Until {endTime}</p>
         {session.note && (
-          <p className="mt-2 text-sm text-clay italic">"{session.note}"</p>
+          <p className="mt-2 text-sm text-clay italic">&quot;{session.note}&quot;</p>
         )}
       </div>
 

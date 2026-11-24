@@ -18,7 +18,7 @@ export default function ContactPage() {
         </p>
 
         <p className="text-clay mb-8">
-          Have questions, feedback, or just want to say hey? We'd love to hear from you.
+          Have questions, feedback, or just want to say hey? We&apos;d love to hear from you.
         </p>
 
         <a

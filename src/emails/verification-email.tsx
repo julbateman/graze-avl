@@ -35,7 +35,7 @@ export function VerificationEmail({ verificationUrl }: VerificationEmailProps) {
           </Text>
           <Text style={link}>{verificationUrl}</Text>
           <Text style={footer}>
-            If you didn't create an account with Graze AVL, you can ignore this email.
+            If you didn&apos;t create an account with Graze AVL, you can ignore this email.
           </Text>
         </Container>
       </Body>

@@ -1,23 +1,11 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useStoredFlag } from '@/hooks/use-stored-flag'
 
 const STORAGE_KEY = 'graze-dev-banner-dismissed'
 
 export function DevBanner() {
-  const [dismissed, setDismissed] = useState(true) // Start hidden to avoid flash
-
-  useEffect(() => {
-    const wasDismissed = localStorage.getItem(STORAGE_KEY)
-    if (!wasDismissed) {
-      setDismissed(false)
-    }
-  }, [])
-
-  const handleDismiss = () => {
-    localStorage.setItem(STORAGE_KEY, 'true')
-    setDismissed(true)
-  }
+  const [dismissed, handleDismiss] = useStoredFlag(STORAGE_KEY)
 
   if (dismissed) return null
 

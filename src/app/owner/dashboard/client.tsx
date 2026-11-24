@@ -284,7 +284,7 @@ export function OwnerDashboardClient({
               /* Go Live CTA */
               <div className="bg-fern/10 rounded-xl border border-fern/30 p-6 text-center">
                 <h2 className="text-lg font-semibold text-charcoal mb-2">
-                  You're off today
+                  You&apos;re off today
                 </h2>
                 <p className="text-sm text-clay mb-4">
                   Ready to serve? Let customers know where to find you.

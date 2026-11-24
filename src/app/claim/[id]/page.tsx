@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
+import Link from 'next/link'
 import { DirectClaimClient } from './client'
 import type { Truck } from '@/types/database'
 
@@ -35,12 +36,12 @@ export default async function DirectClaimPage({ params }: Props) {
           <p className="text-clay mb-6">
             This truck has already been claimed.
           </p>
-          <a
+          <Link
             href="/"
             className="inline-block px-6 py-2.5 bg-amber text-cream rounded-lg font-semibold hover:bg-amber/90 transition-colors"
           >
             Back to the map
-          </a>
+          </Link>
         </div>
       </main>
     )

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef } from 'react'
 import type { SessionWithDetails } from '@/hooks/use-truck-sessions'
 import type { Venue } from '@/types/database'
 import { TruckIcon } from '@/components/icons/truck-icon'
@@ -24,12 +24,11 @@ export function VenueClusterDrawer({
   const startY = useRef(0)
   const isDragging = useRef(false)
 
-  // Reset drag state when drawer closes
-  useEffect(() => {
-    if (!isOpen) {
-      setDragY(0)
-    }
-  }, [isOpen])
+  // Reset drag state as part of closing, instead of in an effect afterwards.
+  const close = () => {
+    setDragY(0)
+    onClose()
+  }
 
   // Swipe-to-close handlers
   const handleTouchStart = (e: React.TouchEvent) => {
@@ -49,9 +48,10 @@ export function VenueClusterDrawer({
   const handleTouchEnd = () => {
     isDragging.current = false
     if (dragY > 100) {
-      onClose()
+      close()
+    } else {
+      setDragY(0)
     }
-    setDragY(0)
   }
 
   if (!venue) return null
@@ -71,7 +71,7 @@ export function VenueClusterDrawer({
       {/* Backdrop */}
       <div
         className={`fixed inset-0 bg-charcoal/30 z-40 transition-opacity ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
-        onClick={onClose}
+        onClick={close}
       />
 
       {/* Drawer */}
@@ -133,7 +133,7 @@ export function VenueClusterDrawer({
                 <button
                   key={session.id}
                   onClick={() => {
-                    onClose()
+                    close()
                     setTimeout(() => onSelectSession(session), 300)
                   }}
                   className={`w-full flex items-center gap-3 p-3 rounded-xl border transition-colors text-left ${

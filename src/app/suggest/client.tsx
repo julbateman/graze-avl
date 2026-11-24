@@ -63,7 +63,7 @@ export function SuggestForm() {
             Thanks for the suggestion!
           </h1>
           <p className="text-clay mb-6">
-            We'll review your suggestion and add the truck if we can verify it.
+            We&apos;ll review your suggestion and add the truck if we can verify it.
           </p>
 
           <Link
@@ -88,7 +88,7 @@ export function SuggestForm() {
           Suggest a Truck
         </h1>
         <p className="text-sm text-clay text-center mb-6">
-          Know a food truck we're missing? Let us know and we'll try to add them.
+          Know a food truck we&apos;re missing? Let us know and we&apos;ll try to add them.
         </p>
 
         <form onSubmit={handleSubmit} className="space-y-4">

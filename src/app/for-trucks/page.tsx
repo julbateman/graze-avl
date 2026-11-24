@@ -32,7 +32,7 @@ export default function ForTrucksPage() {
             Get Your Truck on the Map
           </h1>
           <p className="text-clay">
-            Join Asheville's real-time food truck finder. Let customers know where you are, when you're open, and build your following.
+            Join Asheville&apos;s real-time food truck finder. Let customers know where you are, when you&apos;re open, and build your following.
           </p>
         </div>
 
@@ -59,7 +59,7 @@ export default function ForTrucksPage() {
             </div>
             <div>
               <h3 className="font-semibold text-charcoal text-sm">Easy scheduling</h3>
-              <p className="text-clay text-sm">Set your weekly schedule once. Sessions auto-create so customers know when you'll be out.</p>
+              <p className="text-clay text-sm">Set your weekly schedule once. Sessions auto-create so customers know when you&apos;ll be out.</p>
             </div>
           </div>
 
@@ -83,7 +83,7 @@ export default function ForTrucksPage() {
             </div>
             <div>
               <h3 className="font-semibold text-charcoal text-sm">Always free</h3>
-              <p className="text-clay text-sm">No fees, no subscriptions. We're here to support Asheville's food truck community.</p>
+              <p className="text-clay text-sm">No fees, no subscriptions. We&apos;re here to support Asheville&apos;s food truck community.</p>
             </div>
           </div>
         </div>
@@ -100,7 +100,7 @@ export default function ForTrucksPage() {
             </div>
             <div className="flex items-center gap-3">
               <span className="w-6 h-6 rounded-full bg-amber text-cream text-xs font-semibold flex items-center justify-center flex-shrink-0">2</span>
-              <p className="text-sm text-clay"><span className="text-charcoal font-medium">Set your schedule</span> or go live whenever you're ready to serve.</p>
+              <p className="text-sm text-clay"><span className="text-charcoal font-medium">Set your schedule</span> or go live whenever you&apos;re ready to serve.</p>
             </div>
             <div className="flex items-center gap-3">
               <span className="w-6 h-6 rounded-full bg-amber text-cream text-xs font-semibold flex items-center justify-center flex-shrink-0">3</span>

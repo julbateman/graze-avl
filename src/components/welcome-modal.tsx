@@ -1,31 +1,24 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import Link from 'next/link'
 import { Wordmark } from '@/components/wordmark'
+import { useStoredFlag } from '@/hooks/use-stored-flag'
 
 const STORAGE_KEY = 'graze-welcome-dismissed'
 
 export function WelcomeModal() {
-  const [show, setShow] = useState(false)
+  // Permanently dismissed (persisted) vs. closed for this visit only.
+  const [dismissedForever, dismissForever] = useStoredFlag(STORAGE_KEY)
+  const [closed, setClosed] = useState(false)
   const [dontShowAgain, setDontShowAgain] = useState(false)
 
-  useEffect(() => {
-    // Check if user has permanently dismissed the modal
-    const dismissed = localStorage.getItem(STORAGE_KEY)
-    if (!dismissed) {
-      setShow(true)
-    }
-  }, [])
-
   const handleClose = () => {
-    if (dontShowAgain) {
-      localStorage.setItem(STORAGE_KEY, 'true')
-    }
-    setShow(false)
+    if (dontShowAgain) dismissForever()
+    setClosed(true)
   }
 
-  if (!show) return null
+  if (dismissedForever || closed) return null
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
@@ -53,12 +46,12 @@ export function WelcomeModal() {
         </h1>
 
         <p className="text-clay mb-4">
-          Your real-time guide to Asheville's food truck scene. Find out where trucks are right now and never miss your favorites.
+          Your real-time guide to Asheville&apos;s food truck scene. Find out where trucks are right now and never miss your favorites.
         </p>
 
         <div className="bg-amber/10 rounded-lg p-3 mb-5">
           <p className="text-sm text-charcoal">
-            We're just getting started! More trucks are joining every week. Know a truck we're missing?
+            We&apos;re just getting started! More trucks are joining every week. Know a truck we&apos;re missing?
           </p>
         </div>
 
@@ -95,7 +88,7 @@ export function WelcomeModal() {
             onChange={(e) => setDontShowAgain(e.target.checked)}
             className="w-4 h-4 rounded border-clay/30 text-amber focus:ring-amber"
           />
-          <span className="text-sm text-clay">Don't show this again</span>
+          <span className="text-sm text-clay">Don&apos;t show this again</span>
         </label>
       </div>
     </div>

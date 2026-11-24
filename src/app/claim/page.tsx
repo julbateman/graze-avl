@@ -71,7 +71,7 @@ export default function ClaimPage() {
           Claim Your Truck
         </h1>
         <p className="text-sm text-clay text-center mb-6">
-          Search for your truck to see if it's already on Graze AVL. If we've added it, you can claim it and take control.
+          Search for your truck to see if it&apos;s already on Graze AVL. If we&apos;ve added it, you can claim it and take control.
         </p>
 
         {/* Search input */}
@@ -154,10 +154,10 @@ export default function ClaimPage() {
         {!loading && searched && results.length === 0 && (
           <div className="text-center py-8">
             <p className="text-clay mb-4">
-              No unclaimed trucks found matching "{query}"
+              No unclaimed trucks found matching &quot;{query}&quot;
             </p>
             <p className="text-sm text-clay">
-              If your truck isn't listed, you can{' '}
+              If your truck isn&apos;t listed, you can{' '}
               <Link href="/auth/signup" className="text-amber hover:text-amber/80 font-semibold">
                 create an account
               </Link>

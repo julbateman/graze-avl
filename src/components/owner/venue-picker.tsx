@@ -17,18 +17,6 @@ export function VenuePicker({ onSelect }: VenuePickerProps) {
   const [loading, setLoading] = useState(true)
   const [showCreate, setShowCreate] = useState(false)
 
-  useEffect(() => {
-    loadVenues()
-  }, [])
-
-  useEffect(() => {
-    if (search.length >= 2) {
-      searchVenues(search)
-    } else {
-      setSearchResults([])
-    }
-  }, [search])
-
   const loadVenues = async () => {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) {
@@ -99,6 +87,20 @@ export function VenuePicker({ onSelect }: VenuePickerProps) {
     }
   }
 
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- async fetch; state is set after await
+    loadVenues()
+  }, [])
+
+  useEffect(() => {
+    if (search.length >= 2) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- async fetch; state is set after await
+      searchVenues(search)
+    } else {
+      setSearchResults([])
+    }
+  }, [search])
+
   if (showCreate) {
     return (
       <CreateVenueForm
@@ -163,7 +165,7 @@ export function VenuePicker({ onSelect }: VenuePickerProps) {
       {/* No results message */}
       {search && search.length >= 2 && searchResults.length === 0 && (
         <p className="text-sm text-clay mb-4">
-          No venues found for "{search}"
+          No venues found for &quot;{search}&quot;
         </p>
       )}
 
