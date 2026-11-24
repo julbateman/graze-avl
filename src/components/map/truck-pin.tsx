@@ -60,7 +60,7 @@ export function TruckPin({ session, onClick }: TruckPinProps) {
           gap: '1px',
           padding: isScheduled ? '4px 9px 3px 9px' : '4px 9px 4px 6px',
           borderRadius: '12px',
-          fontFamily: 'var(--font-dm-sans, system-ui, sans-serif)',
+          fontFamily: "'DM Sans', system-ui, sans-serif",
           fontSize: '11px',
           fontWeight: 600,
           whiteSpace: 'nowrap',

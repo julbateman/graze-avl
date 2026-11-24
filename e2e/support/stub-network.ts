@@ -24,16 +24,9 @@ export async function stubNetwork(page: Page): Promise<{ unexpected: string[] }>
     return route.fulfill({ status: 204, body: '' })
   })
 
-  // The wordmark fonts come from Google Fonts. Serve empty CSS; text falls back.
-  await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (route) =>
-    route.fulfill({ status: 200, contentType: 'text/css', body: '' })
-  )
-
+  // Fonts are self-hosted, so even Google Fonts counts as unexpected here.
   const allowed = (host: string) =>
-    ['127.0.0.1', 'localhost'].includes(host) ||
-    host.endsWith('mapbox.com') ||
-    host === 'fonts.googleapis.com' ||
-    host === 'fonts.gstatic.com'
+    ['127.0.0.1', 'localhost'].includes(host) || host.endsWith('mapbox.com')
 
   await page.route(
     (url) => !allowed(url.hostname),

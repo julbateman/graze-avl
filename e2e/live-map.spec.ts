@@ -97,6 +97,32 @@ test('list view shows the same trucks as the map', async ({ page }) => {
   await expect(page.getByText(TRUCKS.hidden.name)).toHaveCount(0)
 })
 
+test('brand fonts load from the app itself', async ({ page }) => {
+  // Guards the self-hosted fonts: no Google Fonts request is allowed (see
+  // afterEach), so these only pass if the bundled files are served.
+  const wanted = [
+    ['DM Sans', '300'],
+    ['DM Sans', '600'],
+    ['Fuzzy Bubbles', '700'],
+    ['Big Shoulders Display', '900'],
+  ] as const
+
+  const loaded = await page.evaluate(async (wanted) => {
+    // document.fonts.check() is true when no @font-face matches at all, so
+    // look for an actual loaded face of each family and weight instead.
+    await Promise.all(wanted.map(([family, weight]) => document.fonts.load(`${weight} 16px "${family}"`)))
+    const faces = [...document.fonts]
+    return wanted.map(([family, weight]) => ({
+      font: `${family} ${weight}`,
+      loaded: faces.some(
+        (f) => f.family.replace(/["']/g, '') === family && f.weight === weight && f.status === 'loaded'
+      ),
+    }))
+  }, wanted)
+
+  expect(loaded.filter((f) => !f.loaded).map((f) => f.font)).toEqual([])
+})
+
 test('"Don\'t show this again" keeps the welcome modal away after a reload', async ({ page }) => {
   // beforeEach closed it for this visit only, so it comes back on reload.
   await page.reload()

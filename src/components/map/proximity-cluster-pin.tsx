@@ -57,7 +57,7 @@ export function ProximityClusterPin({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            fontFamily: 'var(--font-dm-sans, system-ui, sans-serif)',
+            fontFamily: "'DM Sans', system-ui, sans-serif",
             position: 'relative',
           }}
         >

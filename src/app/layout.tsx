@@ -1,14 +1,19 @@
 import type { Metadata, Viewport } from 'next'
-import { DM_Sans } from 'next/font/google'
 import { Providers } from '@/components/providers'
-import './globals.css'
 
-const dmSans = DM_Sans({
-  variable: '--font-dm-sans',
-  subsets: ['latin'],
-  weight: ['300', '400', '600'],
-  display: 'swap',
-})
+// Fonts are self-hosted from npm (Fontsource) rather than fetched from Google:
+// next/font/google downloads font files during `next build`, and when that
+// download fails, Turbopack fails the whole build. Self-hosting also means
+// visitors' browsers make no third-party font requests.
+//
+// UI font: DM Sans 300 / 400 / 600. Wordmark: Fuzzy Bubbles + Big Shoulders.
+import '@fontsource/dm-sans/300'
+import '@fontsource/dm-sans/400'
+import '@fontsource/dm-sans/600'
+import '@fontsource/fuzzy-bubbles/400'
+import '@fontsource/fuzzy-bubbles/700'
+import '@fontsource/big-shoulders-display/900'
+import './globals.css'
 
 export const metadata: Metadata = {
   title: 'Graze AVL - Find Food Trucks in Asheville',
@@ -43,20 +48,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" className={`${dmSans.variable} h-full`}>
-      <head>
-        {/* Wordmark fonts - Fuzzy Bubbles and Big Shoulders Display */}
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link
-          rel="preconnect"
-          href="https://fonts.gstatic.com"
-          crossOrigin="anonymous"
-        />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@900&family=Fuzzy+Bubbles:wght@400;700&display=swap"
-          rel="stylesheet"
-        />
-      </head>
+    <html lang="en" className="h-full">
       <body className="h-full flex flex-col antialiased">
         <Providers>{children}</Providers>
       </body>

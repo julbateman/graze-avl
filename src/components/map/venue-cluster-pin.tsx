@@ -55,7 +55,7 @@ export function VenueClusterPin({ venue, sessions, onClick }: VenueClusterPinPro
             color: '#F5F0E8',
             fontSize: '10px', fontWeight: 700,
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontFamily: 'var(--font-dm-sans, system-ui, sans-serif)',
+            fontFamily: "'DM Sans', system-ui, sans-serif",
             border: '2px solid #F5F0E8',
           }}>
           {count}
@@ -82,7 +82,7 @@ export function VenueClusterPin({ venue, sessions, onClick }: VenueClusterPinPro
           gap: '1px',
           padding: statusLabel ? '4px 9px 3px 9px' : '4px 9px 4px 6px',
           borderRadius: '12px',
-          fontFamily: 'var(--font-dm-sans, system-ui, sans-serif)',
+          fontFamily: "'DM Sans', system-ui, sans-serif",
           fontSize: '11px',
           fontWeight: 600,
           whiteSpace: 'nowrap',
