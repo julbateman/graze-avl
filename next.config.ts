@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // The e2e suite builds against mock services into its own directory, so it
+  // never overwrites (or serves) the regular .next build.
+  distDir: process.env.NEXT_DIST_DIR || '.next',
   async headers() {
     return [
       {

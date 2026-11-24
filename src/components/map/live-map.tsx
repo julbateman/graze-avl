@@ -86,6 +86,10 @@ export function LiveMap({ userId }: LiveMapProps) {
     setHasAutoFit(true)
   }, [filteredSessions, loading, hasAutoFit])
 
+  // Counted from the same sessions as the pins, so the strip and the map can
+  // never disagree, and it updates in real time with them.
+  const liveCount = useMemo(() => sessions.filter((s) => s.status === 'live').length, [sessions])
+
   // Full session rows per venue, for the venue drawer.
   const sessionsByVenue = useMemo(() => {
     const byVenue: Record<string, SessionWithDetails[]> = {}
@@ -190,6 +194,8 @@ export function LiveMap({ userId }: LiveMapProps) {
   if (isListView) {
     return (
       <div className="flex-1 flex flex-col">
+        <LiveCountStrip count={liveCount} />
+
         {/* Controls */}
         <div className="px-4 pt-3 pb-3 border-b border-clay/20 bg-cream" style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))' }}>
           <MapControls
@@ -231,6 +237,8 @@ export function LiveMap({ userId }: LiveMapProps) {
 
   return (
     <div className="flex-1 flex flex-col relative">
+      <LiveCountStrip count={liveCount} />
+
       {/* Map */}
       <div className="flex-1 relative">
         <Map
@@ -396,6 +404,21 @@ export function LiveMap({ userId }: LiveMapProps) {
           handlePinClick(session)
         }}
       />
+    </div>
+  )
+}
+
+function LiveCountStrip({ count }: { count: number }) {
+  if (count === 0) return null
+  return (
+    <div
+      role="status"
+      className="flex items-center justify-center gap-1.5 py-1.5 bg-sage/10 border-b border-sage/20"
+    >
+      <span className="w-1.5 h-1.5 bg-sage rounded-full animate-pulse" aria-hidden="true" />
+      <span className="text-xs font-semibold text-sage">
+        {count} {count === 1 ? 'truck' : 'trucks'} live now
+      </span>
     </div>
   )
 }

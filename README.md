@@ -32,7 +32,7 @@ I built it on my own time as a working product and a place to show how I make en
 | Styling | Tailwind CSS 4 |
 | Email | Resend + React Email |
 | Hosting | Vercel; session cleanup runs on a GitHub Actions schedule |
-| Quality | Vitest, ESLint, `tsc --noEmit`, GitHub Actions |
+| Quality | Vitest, Playwright, ESLint, `tsc --noEmit`, GitHub Actions |
 
 ## Key decisions
 
@@ -49,9 +49,11 @@ I built it on my own time as a working product and a place to show how I make en
 ## Tests
 
 ```bash
-npm test          # Vitest, single run
-npm run test:watch
+npm test            # Vitest unit tests
+npm run test:e2e    # Playwright end-to-end tests
 ```
+
+### Unit tests (Vitest)
 
 Unit tests cover the logic the map's trustworthiness depends on:
 
@@ -63,6 +65,19 @@ Unit tests cover the logic the map's trustworthiness depends on:
 - **Venue page scraper.** Parsing a saved copy of a brewery's schedule page, plus the defensive cases. These tests caught a bug where "Friday–Sunday" parsed as Sunday through Friday.
 
 The React-free logic lives in `src/lib/`. The hooks and components are thin wrappers around it, which keeps it testable.
+
+### End-to-end tests (Playwright)
+
+[`e2e/live-map.spec.ts`](e2e/live-map.spec.ts) walks through the main customer flow on a phone-sized viewport: open the map, filter to "Live now", open a truck from its pin, open a venue with two trucks, switch to list view, and dismiss the welcome modal.
+
+The tests run a real production build of the app, with two pieces swapped out so they're deterministic and need no secrets:
+
+- **Supabase** is replaced by a small mock server ([`e2e/support/mock-supabase.mjs`](e2e/support/mock-supabase.mjs)) that serves fixture sessions relative to the current time.
+- **Mapbox** gets an empty base style. Truck pins are DOM markers, so they still render and can be clicked.
+
+The fixtures deliberately include a session still marked live after its end time and a live session for a hidden truck. The first test asserts that neither ever reaches the map. Every test also fails if any request leaves the test environment.
+
+Writing these fixtures turned up a bug. The "N trucks live now" strip was a separate server-side count, so it included hidden trucks and never updated after the page loaded. It now counts the same sessions as the pins.
 
 ## Running it locally
 
@@ -81,9 +96,10 @@ Apply the schema in `supabase/migrations/` in order, then optionally load `supab
 | `npm run dev` | Next.js dev server on :3000 |
 | `npm run lint` | ESLint (Next core-web-vitals and React Compiler rules) |
 | `npm run typecheck` | `tsc --noEmit` |
-| `npm test` | Vitest |
+| `npm test` | Vitest unit tests |
+| `npm run test:e2e` | Playwright; builds into `.next-e2e` against the mocks. Run `npx playwright install chromium` once first |
 
-CI runs lint, typecheck, and tests on every push and pull request.
+CI runs lint, typecheck, unit tests, and the Playwright suite on every push and pull request.
 
 ## Project layout
 
@@ -98,6 +114,7 @@ src/
     scrape/       venue schedule page parsers
 supabase/
   migrations/     schema, RLS policies, security-definer functions
+e2e/              Playwright tests, mock Supabase server, fixtures
 ```
 
 ## How I used AI
@@ -117,4 +134,4 @@ Claude drafted much of the implementation, the test suite, and the extraction of
 
 ## What's next
 
-Near term: the recommendation system, the morning digest and live push notifications, and a Playwright test of the main customer flow.
+Near term: the recommendation system, and the morning digest and live push notifications.

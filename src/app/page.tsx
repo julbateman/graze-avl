@@ -24,17 +24,12 @@ export default async function HomePage() {
   }
 
   // Session housekeeping runs on a schedule (see /api/cron/cleanup and
-  // vercel.json), not here. Doing it during render meant three admin writes
+  // .github/workflows/session-cleanup.yml), not here. Doing it during render meant three admin writes
   // before every anonymous page load, and no cleanup at all overnight.
-
-  // Get live truck count — only current sessions that haven't ended
-  const now = new Date().toISOString()
-  const { count: liveCount } = await supabase
-    .from('truck_sessions')
-    .select('id', { count: 'exact', head: true })
-    .eq('status', 'live')
-    .gt('ends_at', now)
-    .neq('status', 'expired')
+  //
+  // The "N trucks live now" strip is rendered by LiveMap from the same
+  // sessions as the pins. It used to be a separate server-side count, which
+  // included hidden trucks and never updated after page load.
 
   return (
     <main className="flex h-full flex-col">
@@ -104,15 +99,7 @@ export default async function HomePage() {
         </nav>
       </header>
 
-      {/* Live count strip */}
-      {liveCount != null && liveCount > 0 && (
-        <div className="flex items-center justify-center gap-1.5 py-1.5 bg-sage/10 border-b border-sage/20">
-          <span className="w-1.5 h-1.5 bg-sage rounded-full animate-pulse" />
-          <span className="text-xs font-semibold text-sage">{liveCount} trucks live now</span>
-        </div>
-      )}
-
-      {/* Live Map */}
+      {/* Live Map (includes the live count strip) */}
       <LiveMap userId={user?.id} />
 
       {/* Welcome modal for new visitors */}
