@@ -31,14 +31,14 @@ I built it on my own time as a working product and a place to show how I make en
 | Data | Supabase: Postgres with row-level security, Auth, Realtime, Storage |
 | Styling | Tailwind CSS 4 |
 | Email | Resend + React Email |
-| Hosting | Vercel, including a Vercel Cron job for session cleanup |
+| Hosting | Vercel; session cleanup runs on a GitHub Actions schedule |
 | Quality | Vitest, ESLint, `tsc --noEmit`, GitHub Actions |
 
 ## Key decisions
 
 **1. A schedule is a prediction, not proof.** Recurring schedules create *scheduled* sessions, shown as muted pins. Only the owner tapping "Go live" turns a pin live. An earlier version promoted scheduled sessions to live automatically, which was exactly the stale-listing problem the app exists to solve. See [`lib/sessions/schedule-window.ts`](src/lib/sessions/schedule-window.ts).
 
-**2. Stale pins disappear on two layers.** A cron job closes expired sessions every five minutes, and the client also hides any session past its end time without waiting for the job ([`lib/sessions/visibility.ts`](src/lib/sessions/visibility.ts)). Cleanup used to run inside the homepage render, so it ran on every page view and never overnight. It now has its own authenticated cron route.
+**2. Stale pins disappear on two layers.** A scheduled job closes expired sessions every ten minutes, and the client also hides any session past its end time without waiting for the job ([`lib/sessions/visibility.ts`](src/lib/sessions/visibility.ts)). Cleanup used to run inside the homepage render, so it ran on every page view and never overnight. It now has its own authenticated cron route.
 
 **3. Cluster by venue first, then by distance.** Three trucks at one brewery become one pin with a count before proximity clustering runs. Cluster pins carry summed live and total counts, so a cluster can say "3 live" without walking its children ([`lib/map/`](src/lib/map/)).
 

@@ -9,8 +9,9 @@ export const dynamic = 'force-dynamic'
  * sessions the owner never confirmed, and creates today's sessions from the
  * recurring weekly schedules.
  *
- * Scheduled by vercel.json. Vercel sends `Authorization: Bearer $CRON_SECRET`
- * on every cron invocation when CRON_SECRET is set in the project's env vars.
+ * Called every 10 minutes by .github/workflows/session-cleanup.yml, with
+ * `Authorization: Bearer $CRON_SECRET`. (Not a Vercel Cron job: the Hobby plan
+ * only allows one run per day.)
  *
  * This used to run inside the homepage server component, which meant it fired
  * on every anonymous page load (and never at all overnight).

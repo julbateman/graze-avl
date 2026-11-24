@@ -1,0 +1,42 @@
+name: Session cleanup
+
+# Closes ended sessions, expires unconfirmed scheduled ones, and creates
+# today's sessions from weekly schedules, by calling /api/cron/cleanup.
+#
+# This runs here rather than as a Vercel Cron job because Vercel's Hobby plan
+# only allows one cron run per day. The map already hides any session past its
+# end time on its own (src/lib/sessions/visibility.ts), so GitHub's scheduling
+# delays of a few minutes don't put stale pins on the map.
+#
+# Requires the repository secret CRON_SECRET, matching the value set in the
+# Vercel project's environment variables.
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: session-cleanup
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Call the cleanup endpoint
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          CLEANUP_URL: https://www.graze-avl.com/api/cron/cleanup
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::error::CRON_SECRET repository secret is not set"
+            exit 1
+          fi
+          curl --fail-with-body --silent --show-error \
+            --max-time 60 --retry 2 --retry-delay 10 \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "$CLEANUP_URL"
