@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/julbateman/graze-avl/actions/workflows/ci.yml/badge.svg)](https://github.com/julbateman/graze-avl/actions/workflows/ci.yml)
 
-**Live:** [graze-avl.com](https://www.graze-avl.com)
+**Live:** [graze-avl.com](https://www.graze-avl.com) · **Case study:** [Designing a map people can trust](docs/case-study.md)
 
 <!-- TODO: add a screenshot or short GIF of the map on a phone, e.g. docs/map.png -->
 
