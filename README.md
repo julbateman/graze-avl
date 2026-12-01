@@ -4,9 +4,12 @@
 
 [![CI](https://github.com/julbateman/graze-avl/actions/workflows/ci.yml/badge.svg)](https://github.com/julbateman/graze-avl/actions/workflows/ci.yml)
 
-**Live:** [graze-avl.com](https://www.graze-avl.com) · **Case study:** [Designing a map people can trust](docs/case-study.md)
+**Live:** [graze-avl.com](https://www.graze-avl.com) · **Case study:** [Graze AVL case study](docs/case-study.md)
 
-<!-- TODO: add a screenshot or short GIF of the map on a phone, e.g. docs/map.png -->
+<p>
+  <img src="docs/case-study/map.jpg" alt="The Graze map on a phone, with muted pins for scheduled trucks" width="260">
+  <img src="docs/case-study/truck-drawer.jpg" alt="A truck's details drawer" width="260">
+</p>
 
 ## Why I built it
 

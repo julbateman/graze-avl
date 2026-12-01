@@ -1,12 +1,12 @@
 <!--
-  Draft. Read it through in your own voice before you share it.
-  Every claim here is checked against the code and the live site as of
-  November 2026; update the "What I'd change next" list as you ship fixes.
+  Facts here match the code and the live site as of November 2026.
+  The best way to make this sound like you is the "Why I built it" note below:
+  one or two real sentences that only you could write.
 -->
 
-# Graze AVL: designing a map people can trust
+# Graze AVL
 
-**A live map of where Asheville's food trucks are right now.** Solo project, designed and built on my own time.
+A live map of where Asheville's food trucks are right now. A hobby project, designed and built on nights and weekends.
 
 [Live site](https://www.graze-avl.com) · [Code](https://github.com/julbateman/graze-avl)
 
@@ -15,81 +15,76 @@
   <img src="case-study/truck-drawer.jpg" alt="A truck's details drawer" width="260">
 </p>
 
-## The problem
+## Why I built it
 
-In Asheville, a food truck's whereabouts live in an Instagram story, a brewery's Facebook post, or word of mouth. Customers miss the trucks they love. Trucks lose foot traffic from people who would have come if they'd known. Breweries arrange bookings over DMs with no shared record.
+<!-- Add your own reason here: a truck you kept missing, someone you know who runs one, a wasted trip. Keep it short and true. -->
 
-Every source is partial, so nobody trusts any of them. That shaped the core design principle: **a sparse map people believe beats a full map they don't.** One wasted trip to an empty parking lot, and a customer stops opening the app.
+To find a food truck in Asheville, you check Instagram stories or a brewery's Facebook page, or you ask someone. Each of those covers part of the picture, and you can't tell which parts are out of date. After a trip or two to a parking lot with no truck in it, most people stop checking.
+
+So what I cared about most was that the map is right, even if that means it sometimes shows less.
 
 ## Who it's for
 
-- **Customers**, usually on a phone: "Is there a truck near me right now, and is it really there?"
-- **Truck owners**, mid-shift with greasy hands: "Tell people where I am without it becoming a second job."
-- **Venues** such as breweries (later): "Show people who's here tonight." Venue records exist from day one, built up whenever a truck tags a location.
+Mostly customers, on their phones, trying to work out what's open near them right now. Then truck owners, who need to update their location in the middle of a shift without it turning into another chore. Breweries and other venues come later. For now, the app keeps a record of every location a truck tags, so venue pages will have something to start from.
 
 ## Constraints
 
-- **One person, evenings and weekends.** Every feature had to justify its upkeep.
-- **Free tiers.** Vercel Hobby and Supabase free. These shaped real decisions: Vercel Hobby only runs scheduled jobs once a day, so session cleanup runs from GitHub Actions instead.
-- **Mobile first.** The main moment of use is someone standing on a sidewalk.
-- **Deliberately narrow.** No ordering, no menus, no reviews. The product has to earn trust in the map before it earns anything else.
+I built this alone, in my spare time, on the free tiers of Vercel and Supabase. That ruled some things out. Vercel's free plan only runs scheduled jobs once a day, for example, and I needed one every ten minutes to close out finished sessions, so that job runs from GitHub Actions instead.
 
-## Three design decisions
+I also left out ordering, menus and reviews on purpose. I wanted to get the map right first.
 
-### 1. A schedule is a prediction, not proof
+## Decisions
 
-Many trucks keep a weekly routine, so owners can set recurring slots. The tempting design is to show those trucks as open when the slot starts. An early version did exactly that, and it recreated the problem the product exists to solve: a pin saying "here" for a truck that had a flat tire.
+### Scheduled and live are different things
 
-**Now there are two visibly different states.** A scheduled truck appears as a muted pin labeled *Opens 4:00 PM*. Only the owner tapping **Go Live** turns it into a live pin. The "Live now" filter shows only those confirmed trucks.
+A lot of trucks follow a weekly routine, so owners can save their regular slots. My first version showed a truck as open as soon as its slot started. That brought back the exact problem I was trying to fix: if the truck had a flat tire, the map still said it was there.
 
-Ended trucks disappear on two layers. A scheduled job closes them in the database, and the map also hides any session past its end time on its own, so a missed job never leaves a stale pin behind. The "N trucks live now" strip counts the same sessions as the pins, so the two can't disagree.
+Now a scheduled truck gets a muted pin that says when it opens, like "Opens 4:00 PM". It only turns into a live pin when the owner taps **Go Live**, and the "Live now" filter shows only those.
+
+Finished sessions get removed in two places. The scheduled job closes them in the database, and the map also hides anything past its end time, so a missed job doesn't leave an old pin up. The count at the top ("2 trucks live now") comes from the same sessions as the pins, so the two always match.
 
 <img src="case-study/live-now.jpg" alt="Live now filter showing 'Nothing live right now' while three trucks are scheduled" width="260">
 
-*Mid-morning: three trucks are scheduled for later, none have confirmed, so "Live now" is honestly empty.*
+*In the morning, three trucks are scheduled for later and none have gone live yet, so "Live now" is empty.*
 
-### 2. Make the honest action the easy one
+### Going live has to be quick
 
-Decision 1 only works if owners actually confirm. A truck owner won't do data entry mid-service, so the target was going live in two taps.
+All of that depends on owners actually tapping Go Live, and nobody wants to fill in a form during a lunch rush. I aimed for two taps.
 
-- **Owners with a schedule** see today's slot on their dashboard and tap **Go Live** once.
-- **Spontaneous owners** tap Go Live Now, pick one of their recent venues (up to five, shown first), and pick a duration. The note step is optional.
-- **Forgetting to close is fine.** Sessions end on their own at the time the owner chose, so the honest state is also the default.
+Owners with a schedule see today's slot on their dashboard and tap Go Live. Owners who just turn up somewhere tap Go Live Now, choose from their five most recent venues, pick how long they'll stay, and can add a note if they want. They don't have to remember to close, because the session ends at the time they picked.
 
-The spontaneous flow is three to four taps today, not two. Collapsing it is first on my list.
+That second path takes three or four taps right now. Getting it down to two is the first thing I'd change.
 
-### 3. Applause, not grades
+### Recommends instead of ratings
 
-Star ratings feel punitive to a two-person business, and written reviews need moderation I can't provide. The design instead uses a single **recommend** signal, shown as a growing count ("243 people recommend this truck") and never as a percentage, which reads like a grade.
+I didn't want star ratings. For a two-person business, a 3.8 can feel like a punishment, and written reviews need moderating, which I can't do on my own. Instead, customers can recommend a truck, and its profile shows the total ("243 people recommend this truck"). I show a count rather than a percentage, because a percentage reads like a grade.
 
-To keep it honest without receipts, recommending requires being within 300 m of the truck while it's live. Customers can also privately flag a truck that isn't there; flags go to admin review and never appear publicly.
+You have to be within 300 meters of a truck while it's live to recommend it, which keeps things fairly honest without asking for receipts. If a truck isn't where the map says it is, customers can flag it. Flags come to me for review and are never shown publicly.
 
-## Map design notes
+## The map
 
-- **The map recedes; the trucks don't.** A custom muted Mapbox style in the brand's cream, so pins are the only saturated thing on screen.
-- **Group by venue, then by distance.** Three trucks at one brewery become one pin with a count. Nearby venues then merge into clusters that show how many trucks are live inside.
-- **A list view for people who don't think in maps.** It shows the same data and the same rules as the map.
+I made a custom Mapbox style in the app's cream and muted colors, so the truck pins are the most noticeable thing on screen. When several trucks are at the same brewery, they share one pin with a number on it, and nearby venues merge into clusters as you zoom out. There's also a list view with the same data, for people who'd rather scan a list than read a map.
 
 <img src="case-study/list.jpg" alt="List view of today's trucks" width="260">
 
-## How I'd validate it
+## What I haven't tested
 
-I haven't run user research yet. Before adding features, these are the three questions I'd test, in order:
+I haven't done any user research on this yet. If I did, I'd start with these questions:
 
-1. **Do customers read a muted pin as "not here yet"?** The whole trust model depends on it. Five-second tests with the map screenshot, then a short task: "Where can you eat right now?"
-2. **Will owners confirm?** Track the share of scheduled sessions that get a Go Live tap, per owner, over two weeks. If it's low, the problem is the prompt, not the owners.
-3. **Does the list or the map get used first?** Simple event counts on the toggle.
+1. Do people understand that a muted pin means the truck isn't there yet? Everything depends on that. I'd run a five-second test with a screenshot, then ask "Where could you get food right now?"
+2. Do owners actually tap Go Live? I'd track what share of scheduled sessions get confirmed, per owner, over a couple of weeks. If the number is low, I'd look at the prompt before blaming the owners.
+3. Do people use the map or the list more? Counting taps on the toggle would answer that.
 
-## What I'd change next
+## What I'd fix next
 
-From reviewing the live app on a phone:
+I went through the live app on my phone and wrote down what bugged me:
 
-- **Overlapping pins at street zoom.** Two trucks at neighboring venues can stack, since clustering stops at zoom 14. Clustering should continue further, or pins should nudge apart.
-- **A dead-end empty state.** "Nothing live right now" suggests browsing today's trucks but offers no button to do it.
-- **Ambiguous times in the list.** "8:00 PM" is the closing time, but nothing says so, and the list doesn't show live or scheduled at all.
-- **"0 people recommend this truck."** Against the encouraging tone. Hide the count until a truck has its first recommend.
-- **Two-tap go-live for spontaneous owners.** Default the duration to the owner's usual shift, and drop the note step from the main path.
+- At street level, trucks at neighboring venues can overlap, because clustering stops at zoom 14. Clustering should go further, or the pins should spread apart.
+- When nothing is live, the message suggests looking at today's trucks but doesn't give you a button to do it.
+- The list shows a time like "8:00 PM" without saying it's the closing time, and it doesn't show whether a truck is live or scheduled.
+- A new truck shows "0 people recommend this truck", which is a bit sad. The count should stay hidden until the first recommend.
+- Going live without a schedule should take two taps. I'd default the duration to the owner's usual shift and move the note out of the way.
 
 ## How it's built
 
-Next.js and TypeScript, Mapbox GL, and Supabase (Postgres with row-level security, Auth, Realtime), hosted on Vercel. The rules above (session windows, visibility, clustering) live in plain, unit-tested modules. A Playwright suite checks on every push that a stale or hidden truck never reaches the map. See the [README](../README.md) for details.
+Next.js and TypeScript, Mapbox GL, and Supabase (Postgres with row-level security, auth and realtime), hosted on Vercel. The rules described above, like session windows, visibility and clustering, live in small modules with unit tests. A Playwright test runs on every push to check that a stale or hidden truck never shows up on the map. There's more in the [README](../README.md).
