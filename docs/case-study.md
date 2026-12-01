@@ -61,6 +61,14 @@ I didn't want star ratings. For a two-person business, a 3.8 can feel like a pun
 
 You have to be within 300 meters of a truck while it's live to recommend it, which keeps things fairly honest without asking for receipts. If a truck isn't where the map says it is, customers can flag it. Flags come to me for review and are never shown publicly.
 
+## The brand
+
+<img src="case-study/logo.png" alt="The Graze AVL logo: the word Graze in sage green, filled with topographic contour lines, with AVL and 'follow the trucks' hand-lettered beneath" width="420">
+
+I drew the logo by hand. The word "Graze" is filled with the topographic lines of Asheville's River Arts District, so the name of a map app is itself made from a map of a real Asheville neighborhood.
+
+I also chose the fonts and the colors: cream, charcoal, sage and amber, with no pure white or black anywhere, so the app feels warm and local instead of like a generic tech product. The map style and the truck pins are my designs too.
+
 ## The map
 
 I made a custom Mapbox style in the app's cream and muted colors, so the truck pins are the most noticeable thing on screen. When several trucks are at the same brewery, they share one pin with a number on it, and nearby venues merge into clusters as you zoom out. There's also a list view with the same data, for people who'd rather scan a list than read a map.

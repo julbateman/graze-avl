@@ -122,18 +122,16 @@ e2e/              Playwright tests, mock Supabase server, fixtures
 
 ## How I used AI
 
-<!--
-  TODO (Juliette): rewrite this in your own words before publishing.
-  Keep only what is true. Bracketed lines are prompts, not claims.
--->
+I built Graze with Claude Code. Before any code, I wrote the spec myself: the product brief, user stories, data model, and the rules for when a truck counts as live. Those files are what Claude worked from.
 
-I built Graze with Claude (Claude Code) as a pair programmer. I wrote the product spec in `docs/` and `features/` first (the core loop, the data model, and the trust and security rules), then worked through it with Claude.
+The design is mine. I drew the logo by hand: the word "Graze" is filled with the topographic lines of Asheville's River Arts District. I also chose the fonts and colors, designed the map style and the truck pins, and set the brand guide. Claude turned that into code.
 
-Claude drafted much of the implementation, the test suite, and the extraction of map and schedule logic into testable modules. I reviewed each change before it merged.
+Claude wrote a lot of the code and most of the tests. My part was deciding what to build, checking that it actually worked, and saying no when something didn't fit. A few examples:
 
-[What did you check or verify yourself? For example: reading each test against the behaviour you wanted, trying the claim flow as a non-owner, checking timezone handling around daylight saving time.]
-
-[Where did you push back on or rewrite what Claude produced?]
+- I checked changes in the browser before committing them, not only in the tests.
+- I caught two failed production deploys on Vercel and brought back the build logs. One was a cron schedule the free plan doesn't allow, and the other was a font download that broke the build.
+- I didn't let it make up user research for the case study. The case study says plainly that I haven't tested with users yet.
+- When the case study read like AI wrote it, I had it rewritten in plainer language and edited the wording myself.
 
 ## What's next
 
